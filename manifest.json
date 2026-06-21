@@ -1,0 +1,95 @@
+{
+  "id": "/?source=jobspot-pwa",
+  "name": "JobSpot",
+  "short_name": "JobSpot",
+  "description": "Professional jobs platform",
+  "start_url": "/login?source=jobspot-pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone",
+    "fullscreen",
+    "minimal-ui",
+    "browser"
+  ],
+  "background_color": "#011F5B",
+  "theme_color": "#011F5B",
+  "orientation": "portrait-primary",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": [
+    "business",
+    "productivity",
+    "jobs",
+    "career"
+  ],
+  "icons": [
+    {
+      "src": "assets/img/icons-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icons-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/icons-512.svg",
+      "type": "image/svg+xml",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/screenshots/desktop-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "JobSpot desktop experience"
+    },
+    {
+      "src": "assets/screenshots/mobile-home.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "label": "JobSpot mobile experience"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Login",
+      "short_name": "Login",
+      "description": "Login to your JobSpot account",
+      "url": "/login?source=shortcut",
+      "icons": [
+        {
+          "src": "assets/img/icons-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Jobs",
+      "short_name": "Jobs",
+      "description": "Browse available jobs",
+      "url": "/jobs?source=shortcut",
+      "icons": [
+        {
+          "src": "assets/img/icons-512.png",
+          "sizes": "512x512"
+        }
+      ]
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+jobspot",
+      "url": "/open?url=%s"
+    }
+  ]
+}
+

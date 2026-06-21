@@ -1,0 +1,17 @@
+<?php
+
+/*
+|--------------------------------------------
+| Define base path
+|--------------------------------------------
+*/
+define('BASE_PATH', dirname(__DIR__, 2));
+
+$cacheFile = BASE_PATH . '/storage/cache/route/routes.php';
+
+if (file_exists($cacheFile)) {
+    unlink($cacheFile);
+    echo "Route cache cleared\n";
+} else {
+    echo "No cache found\n";
+}

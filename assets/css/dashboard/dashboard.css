@@ -1,0 +1,85 @@
+.nav__underline ul {
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+}
+
+.nav__underline ul li {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.nav__underline select {
+    margin-left: 10px;
+}
+
+.commission-filter {
+    width: 90px;
+}
+
+.currency-filter {
+    width: 78px;
+    margin-right: 20px;
+    margin-left: 5px;
+}
+
+.card.flex.gap-1 h5 {
+    font-size: 0.8rem;
+}
+
+.card.flex.gap-1 h1 {
+    font-size: 1.2rem;
+}
+
+.flex.gap-2 {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-end;
+}
+
+img.w-6{
+    border-radius: 6px;
+}
+
+.uk-slider-container.pb-1 ul li{
+    margin-top: 10px !important;
+}
+
+/* Extra small devices (phones, 600px and down) */
+@media screen and (max-width: 600px) {
+    .uk-slider-container.pb-1 ul li {
+        min-width: 100% !important;
+    }
+}
+
+/* Small devices (portrait tablets and large phones, 600px and up) */
+@media screen and (min-width: 600px) and (max-width: 992px) {
+    .uk-slider-container.pb-1 ul li {
+        width: 50% !important;
+    }
+}
+
+/* Medium devices (landscape tablets, 768px and up) */
+@media screen and (min-width: 768px) {
+    .uk-slider-container.pb-1 ul li {
+        width: 50% !important;
+    }
+}
+
+/* Large devices (laptops/desktops, 992px and up) */
+@media screen and (min-width: 992px) {
+    .uk-slider-container.pb-1 ul li {
+        width: 33.33% !important;
+    }
+}
+
+/* Extra large devices (large laptops and desktops, 1200px and up) 
+@media only screen and (min-width: 1200px) {
+    .col-lg-3 .col-6 {
+        width: 25% !important;
+        max-width: 25% !important;
+    }
+}*/

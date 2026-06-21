@@ -1,0 +1,29 @@
+/* Style for the div containing the table */
+.table-container {
+    width: 100%; /* You can adjust the width as needed */
+    height: auto; /* Set a fixed height for the div */
+    overflow: auto; /* Make the div scrollable if the table exceeds its height */
+}
+
+/* Style for the table */
+table {
+    width: 100%; /* Make the table take full width of the container */
+    border-collapse: collapse; /* Make table borders collapse into one */
+    table-layout: auto;/* Allow columns to grow based on content */
+}
+
+/* Optional: Add borders to cells for clarity */
+table th,
+table td {
+    /*border: 1px solid #ddd;*/
+    padding: 8px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* Style for the table rows */
+/*
+tbody tr:nth-child(odd) {
+    background-color: #797979; /* Gray background for odd rows 
+}
+*/
