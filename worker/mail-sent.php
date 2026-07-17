@@ -164,7 +164,7 @@
                         <!------ Dispplay Withdrawals ------>
                         <?php foreach ($outboxMails['mails'] as $mail): ?>
                           <?php
-                            $long = $mail['mail_message'] ?? '';
+                            $long  = $mail['mail_message'] ?? '';
                             $short = strlen($long) > 50 ? substr($long, 0, 50) . '...' : $long;
                             $media = isset($mail['mail_filename']) && $mail['mail_filename'] !== 'None' ? '<i class="fas fa-paperclip"></i>' : '';
                           ?>

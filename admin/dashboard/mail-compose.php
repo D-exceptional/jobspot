@@ -184,7 +184,7 @@
 
               <?php
                 $roleTitle = strtolower($role);
-                $roleList = $userModel->allByRole($role);
+                $roleList  = $userModel->allByRole($role);
               ?>
 
               <div class='user-view <?= $roleTitle?>-section-view'>
@@ -203,7 +203,7 @@
 
                       <?php
                         $recipientFullname = $member['fullname'];
-                        $displayAvatar = "../../assets/img/avatar.jpg";
+                        $displayAvatar     = "../../assets/img/avatar.jpg";
                       ?>
 
                       <div class='user-card' data-id='<?= $member['user_id'] ?>' data-member='<?= $role ?>'>

@@ -251,8 +251,8 @@ import { redirect } from "./modules/index.js";
 
     const isNigeria = data.country === "Nigeria";
     const paymentAmount = isNigeria ? nairaAmount : internationalAmount;
-    const accountNumber = isNigeria ? "1028573284" : "7039408406";
-    const accountHolder = isNigeria ? "MRSAMASE NIG LTD" : "Divine Smart";
+    const accountNumber = isNigeria ? "2389038690" : "9131963174";
+    const accountHolder = isNigeria ? "JOBSPOT LTD" : "Chukwuebuka Okeke";
     const bankName = isNigeria ? "UBA" : "Mobile Money (MoMo)";
 
     const paymentText = `Pay <b>${paymentAmount}</b> to this ${bankName} Bank Account: 

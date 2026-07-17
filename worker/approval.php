@@ -96,7 +96,7 @@
                 <?php foreach ($paymentList['payments'] as $payment): ?>
 
                     <?php
-                        $receiptUrl = $payment['receipt_name'];
+                        $receiptUrl    = $payment['receipt_name'];
                         $fileExtension = strtolower(pathinfo($receiptUrl, PATHINFO_EXTENSION));
 
                         // Show receipt based on file extension

@@ -299,15 +299,15 @@ export async function professionalRegister(type, user) {
 // ----------------------------------------------------
 const getUrlEndpoint = (role) => {
   if (["doctor", "dermatologist", "lawyer", "therapist"].includes(role)) {
-    return "https://bookings.mrsamase.com/api/v21/bks/register";
+    return "https://jobspot.com/api/bks/register";
   }
 
   if (role === "freelancer") {
-    return "https://freelance.mrsamase.com/api/v21/fls/register";
+    return "https://jobspot.com/api/fls/register";
   }
 
   if (role === "vendor") {
-    return "https://shop.mrsamase.com/api/user/register";
+    return "https://jobspot.com/api/user/register";
   }
 
   return null;

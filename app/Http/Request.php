@@ -210,9 +210,7 @@ class Request
 
     protected function parseBody(): array
     {
-        $method = strtoupper(
-            $_SERVER['REQUEST_METHOD'] ?? 'GET'
-        );
+        $method = $this->method();
 
         // =========================================
         // GET REQUESTS

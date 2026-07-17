@@ -189,14 +189,6 @@
                                 <option value="">Error loading banks</option>
                               <?php endif; ?>
 
-                              <?php
-                                // Convert PHP array to JSON
-                                $jsonData = json_encode($bankArray);
-                                // Echo JSON data
-                                echo '<script>';
-                                echo "const jsonData = $jsonData;";
-                                echo '</script>';
-                              ?>
                             </select>
                           </div>
                         </div>
@@ -264,6 +256,16 @@
 
   <!-- Footer section -->
   <?php include 'includes/footer.php'; ?>
+
+  <?php
+    // Convert PHP array to JSON
+    $jsonData = json_encode($bankArray);
+    
+    // Echo JSON data
+    echo '<script>';
+    echo "const jsonData = $jsonData;";
+    echo '</script>';
+  ?>
 
   <!-- Custom Scripts -->
   <script src="<?php echo $cacheManager->parse('./js/profile.js'); ?>" type='module'></script>
