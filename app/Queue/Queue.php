@@ -9,7 +9,6 @@ use App\Models\Jobs;
 
 class Queue extends RedisQueue
 {
-    protected RedisManager $redis;
     protected Jobs $jobModel;
 
     public function __construct(

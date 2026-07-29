@@ -10,7 +10,6 @@ use App\Exceptions\MiddlewareException;
 
 class AuthMiddleware extends RedisStore
 {
-    protected RedisManager $redis;
     protected JWT $jwt;
 
     public function __construct(
@@ -66,6 +65,11 @@ class AuthMiddleware extends RedisStore
                     throw new MiddlewareException('Access denied', 403, 'json', '/login');
                 }
             }
+
+            // Remove unnecessary session data from payload
+            unset($payload['session_id']);
+            unset($payload['iat']);
+            unset($payload['exp']);
 
             // Attach authenticated user
             $request->setUser($payload);

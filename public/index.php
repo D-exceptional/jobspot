@@ -50,7 +50,6 @@
      *  Load API Routes (must come after router is created, from cache file)
      * -------------------------------------------------------------
      */
-
     $routeCache = BASE_PATH . '/storage/cache/route/routes.php';
 
     if (file_exists($routeCache)) {
@@ -61,7 +60,19 @@
 
     } else {
 
-        require_once BASE_PATH . '/routes/api.php';
+        $routeFiles = config('router.collections', ['web', 'api']);
+
+        foreach ($routeFiles as $file) {
+
+            $path = BASE_PATH . "/routes/{$file}.php";
+
+            if (file_exists($path)) {
+
+                require $path;
+
+            }
+
+        }
     }
 
     /**

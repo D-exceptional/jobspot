@@ -10,7 +10,6 @@ use App\Models\Jobs;
 class QueueWorker extends RedisQueue
 {
     protected Container $container;
-    protected RedisManager $redis;
     protected Jobs $jobModel;
 
     public function __construct(

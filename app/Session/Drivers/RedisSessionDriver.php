@@ -9,7 +9,6 @@ use App\Auth\JWT;
 
 class RedisSessionDriver extends RedisStore implements SessionInterface
 {
-    protected RedisManager $redis;
     protected JWT $jwt;
     protected string $sessionId;
     protected int $ttl = 7200;
@@ -99,7 +98,7 @@ class RedisSessionDriver extends RedisStore implements SessionInterface
         array $data
     ): void {
 
-        $this->setValue($this->key(), $this->ttl, json_encode($data));
+        $this->setValue($this->key(), json_encode($data), $this->ttl);
     }
 
     public function regenerate(): void
@@ -133,7 +132,7 @@ class RedisSessionDriver extends RedisStore implements SessionInterface
 
         $this->save($data);
 
-        $this->del($oldKey);
+        $this->deleteValue($oldKey);
     }
 
     // =========================================
@@ -200,24 +199,26 @@ class RedisSessionDriver extends RedisStore implements SessionInterface
             return false;
         }
 
-        if (($now - $this->retrieve('login_time')) > $absoluteMax) {
+        $metadata = $this->retrieve('metadata');
+
+        if (($now - $metadata['login_time']) > $absoluteMax) {
             $this->destroy();
             return false;
         }
 
-        if (($now - $this->retrieve('last_activity')) > $idleTimeout) {
+        if (($now - $metadata['last_activity']) > $idleTimeout) {
             $this->destroy();
             return false;
         }
 
-        $this->store('last_activity', $now);
+        $this->store('metadata', array_merge($metadata, ['last_activity' => $now]));
 
         return true;
     }
 
     public function destroy(): void
     {
-        $this->del($this->key());
+        $this->deleteValue($this->key());
 
         setcookie(
             'app_session',
@@ -287,12 +288,13 @@ class RedisSessionDriver extends RedisStore implements SessionInterface
 
     public function token(): ?string
     {
-        return $this->retrieve('_csrf_token');
+        return $this->retrieve('metadata')['_csrf_token'] ?? null;
+
     }
 
     public function tokenSet(): bool
     {
-        return !empty( $this->retrieve('_csrf_token'));
+        return !empty( $this->retrieve('metadata')['_csrf_token']);
     }
 
     public function validateCsrf(
@@ -303,7 +305,7 @@ class RedisSessionDriver extends RedisStore implements SessionInterface
             return false;
         }
 
-        $sessionToken = $this->retrieve('_csrf_token');
+        $sessionToken = $this->retrieve('metadata')['_csrf_token'] ?? null;
 
         return is_string($sessionToken) && hash_equals($sessionToken, $token);
     }

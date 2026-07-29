@@ -179,8 +179,13 @@ class Request
 
     public function expectsJson(): bool
     {
-        $accept = $this->header('Accept');
-        return str_contains($accept, 'application/json');
+        return str_starts_with(
+            $this->uri(),
+            '/api'
+        ) || str_contains(
+            $this->header('Accept', ''),
+            'application/json'
+        );
     }
 
     public function isMethod(
@@ -193,7 +198,7 @@ class Request
     // =========================================
     // INTERNAL HELPERS
     // =========================================
-    protected function getUri(): string
+    /*protected function getUri(): string
     {
         $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
@@ -206,6 +211,58 @@ class Request
 
         // Normalize URI (remove trailing slash, but ensure root is '/')
         return rtrim($uri, '/') ?: '/';
+    }*/
+
+    protected function getUri(): string
+    {
+        $uri = parse_url(
+            $_SERVER['REQUEST_URI'] ?? '/',
+            PHP_URL_PATH
+        );
+
+        /*
+        |--------------------------------------------------------------------------
+        | Remove the application's base path.
+        |--------------------------------------------------------------------------
+        |
+        | Example:
+        | Base Path : /projects/showcase/shopcity
+        |
+        | Incoming  : /projects/showcase/shopcity/u/john
+        |
+        | Result    : /u/john
+        |
+        */
+
+        $basePath = rtrim(
+            dirname($_SERVER['SCRIPT_NAME']),
+            '/'
+        );
+
+        if (
+            $basePath !== '' &&
+            $basePath !== '/' &&
+            str_starts_with($uri, $basePath)
+        ) {
+
+            $uri = substr(
+                $uri,
+                strlen($basePath)
+            );
+
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Normalize URI
+        |--------------------------------------------------------------------------
+        */
+
+        $uri = '/' . trim($uri, '/');
+
+        return $uri === '//'
+            ? '/'
+            : (rtrim($uri, '/') ?: '/');
     }
 
     protected function parseBody(): array

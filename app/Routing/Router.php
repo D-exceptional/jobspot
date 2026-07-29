@@ -10,10 +10,31 @@ class Router
 {
     protected Container $container;
 
-    protected array $routes = [
-        'static'  => [],
-        'dynamic' => []
-    ];
+   /**
+     * Registered route collections.
+     *
+     * Structure:
+     *
+     * [
+     *      'web' => [
+     *          'static' => [],
+     *          'dynamic' => []
+     *      ],
+     *
+     *      'api' => [
+     *          'static' => [],
+     *          'dynamic' => []
+     *      ],
+     *
+     * ]
+     */
+    protected array $collections = [];
+
+    /**
+     * Current active collection.
+     */
+    protected string $activeCollection = 'web';
+
     protected string $groupPrefix = '';
     protected array $groupMiddlewares = [];
 
@@ -22,12 +43,58 @@ class Router
         $this->container = $container;
     }
 
+    /**
+     * Initialize a route collection if it doesn't exist.
+     */
+    private function initializeCollection(string $name): void
+    {
+        if (!isset($this->collections[$name])) {
+
+            $this->collections[$name] = [
+                'static' => [],
+                'dynamic' => []
+            ];
+        }
+    }
+
+    /**
+     * Register routes into a collection.
+     */
+    public function collection(
+        string $name,
+        callable $callback
+    ): void
+    {
+        $previous = $this->activeCollection;
+
+        $this->initializeCollection($name);
+
+        $this->activeCollection = $name;
+
+        $callback($this);
+
+        $this->activeCollection = $previous;
+    }
+
+    /**
+     * Shortcut methods for common route collections.
+     */
+    public function web(callable $callback): void
+    {
+        $this->collection('web', $callback);
+    }
+
+    public function api(callable $callback): void
+    {
+        $this->collection('api', $callback);
+    }
+
     // =========================================
     // GET ALL REGISTERED ROUTES
     // =========================================
     public function getRoutes(): array
     {
-        return $this->routes;
+        return $this->collections;
     }
 
     // =========================================
@@ -37,7 +104,7 @@ class Router
         array $routes
     ): void {
 
-        $this->routes = $routes;
+        $this->collections = $routes;
     }
 
     // =========================================================
@@ -49,7 +116,34 @@ class Router
 
         $segments = explode('/', trim($path, '/'));
 
-        return $segments[1] ?? 'root';
+        if (isset($segments[0]) &&
+            in_array($segments[0], ['api', 'admin'])) {
+
+            return $segments[1] ?? 'root';
+        }
+
+        return $segments[0] ?? 'root';
+    }
+
+    /**
+     * Determine which route collection should handle the request.
+     */
+    private function resolveCollection(
+        string $uri
+    ): string {
+
+        $segments = explode('/', trim($uri, '/'));
+
+        $firstSegment = $segments[0] ?? '';
+
+        return match ($firstSegment) {
+
+            'api' => 'api',
+
+            'web' => 'web',
+
+            default => 'web'
+        };
     }
 
     // =========================================
@@ -78,6 +172,10 @@ class Router
 
         $method = strtoupper($method);
 
+        $this->initializeCollection(
+            $this->activeCollection
+        );
+
         // Detect dynamic route
         if (preg_match('/\{[\w]+\}/', $fullPath)) {
 
@@ -95,11 +193,12 @@ class Router
 
             $group = $this->extractGroup($fullPath);
 
-            $this->routes['dynamic'][$method][$group][] = $route;
+            $this->collections[$this->activeCollection]['dynamic'][$method][$group][] = $route;
 
         } else {
             // Static route
-            $this->routes['static'][$method][$fullPath] = $route;
+
+            $this->collections[$this->activeCollection]['static'][$method][$fullPath] = $route;
         }
     }
 
@@ -220,12 +319,22 @@ class Router
         $uri    = $request->uri();
         $method = $request->method();
 
+        $collection = $this->resolveCollection(
+            $uri
+        );
+
+        $this->initializeCollection(
+            $collection
+        );
+
+        $routes = $this->collections[$collection];
+
         // -------------------------------
         // STATIC ROUTE LOOKUP
         // -------------------------------
-        if (isset($this->routes['static'][$method][$uri])) {
+        if (isset($routes['static'][$method][$uri])) {
 
-            $route = $this->routes['static'][$method][$uri];
+            $route = $routes['static'][$method][$uri];
 
             return $this->runRoute($route, [], $request);
         }
@@ -235,7 +344,7 @@ class Router
         // -------------------------------
         $group = $this->extractGroup($uri);
 
-        $dynamicRoutes = $this->routes['dynamic'][$method][$group] ?? [];
+        $dynamicRoutes = $routes['dynamic'][$method][$group] ?? [];
 
         foreach ($dynamicRoutes as $route) {
 

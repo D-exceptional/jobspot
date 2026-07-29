@@ -8,7 +8,9 @@ interface SessionInterface
 
     public function regenerate(): void;
 
-    public function login(array $user): void;
+    public function basicLogin(array $user): void;
+
+    public function jwtLogin(array $user): array;
 
     public function validate(
         int $absoluteMax = 7200,

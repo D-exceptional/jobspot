@@ -31,8 +31,8 @@ abstract class RedisStore
 
             return (bool) $this->redis->setex(
                 $key,
-                $ttl,
-                $value
+                $value,
+                $ttl
             );
         }
 

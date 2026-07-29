@@ -3,9 +3,19 @@
 namespace App\Session\Drivers;
 
 use App\Contracts\SessionInterface;
+use App\Auth\JWT;
 
 class FileSessionDriver implements SessionInterface
 {
+    protected JWT $jwt;
+
+    public function __construct(
+        JWT $jwt
+    )
+    {
+        $this->jwt = $jwt;
+    }
+
     public function start(): void
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -23,7 +33,7 @@ class FileSessionDriver implements SessionInterface
              * Custom session name
              * -----------------------------------------
              */
-            session_name('saas_session');
+            session_name('app_session');
 
             /**
              * -----------------------------------------
@@ -58,17 +68,59 @@ class FileSessionDriver implements SessionInterface
         }
     }
 
-    public function login(
+    public function basicLogin(
         array $user
     ): void {
 
         $this->regenerate();
 
+        $metadata = [
+            'login_time'    => time(),
+            'last_activity' => time(),
+            '_csrf_token'   => bin2hex(random_bytes(32))
+        ];
+
         $this->store('user', $user);
-        $this->store('role', strtolower($user['role'] ?? ''));
-        $this->store('login_time', time());
-        $this->store('last_activity', time());
-        $this->store('_csrf_token', bin2hex(random_bytes(32)));
+        $this->store('metadata', $metadata);
+
+        // $this->store('role', strtolower($user['role'] ?? ''));
+        // $this->store('login_time', time());
+        // $this->store('last_activity', time());
+        // $this->store('_csrf_token', bin2hex(random_bytes(32)));
+    }
+
+    // =========================================
+    // JWT-BASED LOGIN WITH SESSION BACKING
+    // =========================================
+    public function jwtLogin(
+        array $user
+    ): array {
+
+        $this->regenerate();
+
+        $sessionId = bin2hex(random_bytes(32));
+
+        $token = $this->jwt->generate([
+            'id'         => $user['id'],
+            'name'       => $user['fullname'],
+            'email'      => $user['email'],
+            'role'       => $user['role'],
+            'session_id' => $sessionId,
+            'iat'        => time(),
+            'exp'        => time() + 900 
+        ]);
+
+        $metadata = [
+            'login_time'    => time(),
+            'last_activity' => time(),
+            '_csrf_token'   => bin2hex(random_bytes(32))
+        ];
+
+        // $this->store('user', $user);
+        $this->store('jwt', $token);
+        $this->store('metadata', $metadata);
+
+        return ['token' => $token];
     }
 
     public function validate(
@@ -82,17 +134,19 @@ class FileSessionDriver implements SessionInterface
             return false;
         }
 
-        if (isset($_SESSION['login_time']) && ($now - $_SESSION['login_time']) > $absoluteMax) {
+        $metadata = $this->retrieve('metadata');
+
+        if (isset($metadata['login_time']) && ($now - $metadata['login_time']) > $absoluteMax) {
             $this->destroy();
             return false;
         }
 
-        if (isset($_SESSION['last_activity']) && ($now - $_SESSION['last_activity']) > $idleTimeout) {
+        if (isset($metadata['last_activity']) && ($now - $metadata['last_activity']) > $idleTimeout) {
             $this->destroy();
             return false;
         }
 
-        $this->store('last_activity', $now);
+        $this->store('metadata', array_merge($metadata, ['last_activity' => $now]));
 
         return true;
     }
@@ -157,12 +211,16 @@ class FileSessionDriver implements SessionInterface
 
     public function token(): ?string
     {
-        return $_SESSION['_csrf_token'] ?? null;
+        $metadata = $this->retrieve('metadata');
+
+        return $metadata['_csrf_token'] ?? null;
     }
 
     public function tokenSet(): bool
     {
-        return isset($_SESSION['_csrf_token']);
+        $metadata = $this->retrieve('metadata');
+
+        return isset($metadata['_csrf_token']);
     }
 
     public function validateCsrf(
@@ -173,7 +231,8 @@ class FileSessionDriver implements SessionInterface
             return false;
         }
 
-        $sessionToken = $this->retrieve('_csrf_token');
+        $metadata = $this->retrieve('metadata');
+        $sessionToken = $metadata['_csrf_token'] ?? null;
 
         if (!is_string($sessionToken)) {
             return false;

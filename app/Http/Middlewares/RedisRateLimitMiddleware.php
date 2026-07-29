@@ -8,7 +8,6 @@
 
     class RateLimitMiddleware extends RedisStore
     {
-        protected RedisManager $redis;
         protected int $limit  = 60;
         protected int $window = 60;
 

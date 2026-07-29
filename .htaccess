@@ -38,32 +38,18 @@ RewriteRule \.(jpg|jpeg|png|gif|svg|webp)$ - [F,NC,L]
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}\.php -f
 RewriteRule ^([a-zA-Z0-9-/]+)$ $1.php [L]
+
 # -- For HTML Files
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME}\.html -f
 RewriteRule ^([a-zA-Z0-9-/]+)$ $1.html [L]
 
-# ------------------------------------------------------------------
-# Redirect all /api requests to public/index.php (locally & online)
-# ----------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Redirect all non-existing .html/.php, directories to public/index.php 
+# ---------------------------------------------------------------------------
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^api/(.*)$ public/index.php [QSA,L]
-#RewriteRule ^api(/.*)?$ public/index.php [QSA,L]
-
-# ------------------------------------------------------------------
-# Redirect all /api requests to public/index.php (locally & online)
-# ----------------------------------------------------------------
-RewriteRule ^api(/.*)?$ public/index.php [QSA,L]
-
-# -------------------------------------------------------------------------------------------
-# Redirect non-existing .html/.php to public/index.php (Optional SPA Fallback)
-# Change to 404.php if you wish (Uncomment: 404 line, comment: public/index.php line)
-# --------------------------------------------------------------------------------------
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} \.(html|php)$ [NC]
 RewriteRule ^(.*)$ public/index.php [QSA,L]
-#RewriteRule ^.*$ /404.php [L]
 
 # -------------------------------------------------
 # Disable directory listing
@@ -111,8 +97,4 @@ AddEncoding gzip .svgz
     ExpiresDefault "access plus 1 month"
 </IfModule>
 
-# -------------------------------------------------
-# Custom 404 Page
-# -------------------------------------------------
-ErrorDocument 404 /404.php
 
