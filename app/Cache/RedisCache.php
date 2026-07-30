@@ -8,8 +8,6 @@ use App\Contracts\CacheInterface;
 
 class RedisCache extends RedisStore implements CacheInterface 
 {
-    protected RedisManager $redis;
-
     public function __construct(
         RedisManager $redis
     )

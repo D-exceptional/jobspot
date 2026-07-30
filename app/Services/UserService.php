@@ -55,7 +55,7 @@ class UserService
         $this->pushModel         = $pushModel;
         $this->dbConnection      = $dbConnection;
         $this->condition         = 'leader';
-        $this->baseUrl           = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']) ? 'http://localhost/projects/demos/jobspot' : '';
+        $this->baseUrl           = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']) ? 'http://localhost/projects/showcase/jobspot' : '';
     }
 
     // =========================================

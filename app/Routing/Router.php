@@ -136,14 +136,18 @@ class Router
 
         $firstSegment = $segments[0] ?? '';
 
-        return match ($firstSegment) {
+        $collection = in_array($firstSegment, ['api', 'admin']) ? $firstSegment : 'web';
+
+        return $collection;
+
+        /*return match ($firstSegment) {
 
             'api' => 'api',
 
             'web' => 'web',
 
             default => 'web'
-        };
+        };*/
     }
 
     // =========================================

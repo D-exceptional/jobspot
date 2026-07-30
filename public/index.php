@@ -110,7 +110,12 @@
     catch (RouteNotFoundException $e) {
         $response->error($e->getMessage(), 404, null);
     } catch (\Throwable $e) {
-        $response->error($e->getMessage(), 500, null);
+        $response->error($e->getMessage(), 500, [
+            'message' => $e->getMessage(),
+            'file'    => $e->getFile(),
+            'line'    => $e->getLine(),
+            'trace'   => $e->getTraceAsString(),
+        ]);
     }
 
     exit;

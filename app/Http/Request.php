@@ -220,49 +220,18 @@ class Request
             PHP_URL_PATH
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | Remove the application's base path.
-        |--------------------------------------------------------------------------
-        |
-        | Example:
-        | Base Path : /projects/showcase/shopcity
-        |
-        | Incoming  : /projects/showcase/shopcity/u/john
-        |
-        | Result    : /u/john
-        |
-        */
-
-        $basePath = rtrim(
-            dirname($_SERVER['SCRIPT_NAME']),
-            '/'
-        );
+        $basePath = rtrim(config('app.base_path', ''), '/');
 
         if (
             $basePath !== '' &&
-            $basePath !== '/' &&
             str_starts_with($uri, $basePath)
         ) {
-
-            $uri = substr(
-                $uri,
-                strlen($basePath)
-            );
-
+            $uri = substr($uri, strlen($basePath));
         }
-
-        /*
-        |--------------------------------------------------------------------------
-        | Normalize URI
-        |--------------------------------------------------------------------------
-        */
 
         $uri = '/' . trim($uri, '/');
 
-        return $uri === '//'
-            ? '/'
-            : (rtrim($uri, '/') ?: '/');
+        return $uri === '//' ? '/' : $uri;
     }
 
     protected function parseBody(): array

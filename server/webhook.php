@@ -71,7 +71,7 @@ if (
         $json = json_encode($payload);
 
         // cURL POST → API
-        $ch = curl_init("https://mrsamase.com/api/payment/verify/auto");
+        $ch = curl_init("https://mysite.com/api/payment/verify/auto");
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
@@ -104,7 +104,7 @@ if (
         $json = json_encode($payload);
 
         // cURL POST → API
-        $ch = curl_init("https://shop.mrsamase.com/api/wallet/payment/verify");
+        $ch = curl_init("https://mysite.com/api/wallet/payment/verify");
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
