@@ -2,6 +2,16 @@
 // Import Config
 // ----------------------------------------------------
 import { apiUrl } from "../core/index.js";
+import {
+  buildRequestHeaders,
+  buildUrl,
+  buildRequestBody,
+  detectResponseType,
+  getFilename,
+  parseResponse,
+  handleNetworkError
+} from "../core/index.js";
+import ResponseHandler from "../core/handler.js";
 
 // ----------------------------------------------------
 //  Make Network Requests
@@ -29,53 +39,22 @@ export async function makeRequest(
   method = method.toUpperCase();
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-  let headers = { ...customHeaders };
+  const timeoutId  = setTimeout(() => controller.abort(), timeout);
 
   // ------------------------------------------
   // ATTACH CSRF HEADER FOR STATE-CHANGING METHODS
   // ------------------------------------------
-  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-    const csrfToken = getCsrfToken();
-    if (csrfToken) {
-      headers["X-CSRF-TOKEN"] = csrfToken;
-    } else {
-      console.warn("CSRF token not found in meta tag.");
-    }
-  }
+  const headers = buildRequestHeaders(method, customHeaders);
 
   // ------------------------------------------
   // HANDLE GET (query params)
   // ------------------------------------------
-  if (method === "GET" && payload && typeof payload === "object") {
-    const query = new URLSearchParams(payload).toString();
-    if (query) url += (url.includes("?") ? "&" : "?") + query;
-  }
+  url = buildUrl(url, method, payload);
 
   // ------------------------------------------
   // HANDLE BODY (POST/PUT/PATCH)
   // ------------------------------------------
-  let body = null;
-
-  if (method !== "GET" && method !== "HEAD") {
-    if (payload instanceof FormData) {
-      // Ensure no content-type is set for multipart
-      delete headers["Content-Type"];
-      delete headers["content-type"];
-      delete headers["CONTENT-TYPE"];
-
-      body = payload;
-    } else if (payload instanceof URLSearchParams) {
-      headers["Content-Type"] = "application/x-www-form-urlencoded";
-      body = payload.toString();
-    } else if (payload && typeof payload === "object") {
-      headers["Content-Type"] = "application/json";
-      body = JSON.stringify(payload);
-    } else {
-      body = payload;
-    }
-  }
+  const body = buildRequestBody(method, payload, headers);
 
   // ------------------------------------------
   // NOW create options (AFTER header fixes)
@@ -87,49 +66,32 @@ export async function makeRequest(
     body,
   };
 
+  // Build full endpoint
+  const endpoint = apiUrl + url;
+
   try {
-    // Build full endpoint
-    const endpoint = apiUrl + url;
+    const res = await fetch(endpoint, {
+      ...options,
+      redirect: "manual", // Use this line to handle redirects manually
+      // redirect: "follow",    // Use this line to allow automatic redirects
+    });
 
-    const res = await fetch(endpoint, options);
     clearTimeout(timeoutId);
 
-    const contentType = res.headers.get("content-type");
-    let data;
+    const response = await parseResponse(res);
 
-    try {
-      if (contentType?.includes("application/json")) {
-        data = await res.json();
-      } else {
-        data = await res.text();
-      }
-    } catch (e) {
-      data = null;
-    }
+    await ResponseHandler.handle(response);
 
-    // Return server response object to caller
-    return data;
+    return response;
+    
   } catch (err) {
+
     clearTimeout(timeoutId);
+    
+    const response = handleNetworkError(err, endpoint);
 
-    return {
-      ok: false,
-      status: 0,
-      headers: {},
-      data: null,
-      raw: null,
-      error: err.name === "AbortError" ? "Timeout" : "NetworkError",
-      message:
-        err.name === "AbortError"
-          ? "Request timed out"
-          : err.message || "Network error occurred",
-    };
+    await ResponseHandler.handle(response);
+
+    throw handleNetworkError(err, endpoint);
   }
-}
-
-/** * Get CSRF token from meta tag
- */
-export function getCsrfToken() {
-  const $meta = $('meta[name="csrf-token"]');
-  return $meta.length ? $meta.attr("content") : null;
 }

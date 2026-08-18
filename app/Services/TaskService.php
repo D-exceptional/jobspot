@@ -1,52 +1,34 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
-use App\Http\Response;
+use App\Core\Result;
 use App\Support\TextManager;
-use App\Queue\Queue;
-use App\Jobs\SimpleMailJob;
-use App\Jobs\PushNotificationJob;
+use App\Events\Task\TaskCreated;
+use App\Events\Task\TaskStatusUpdated;
+use App\Events\EventDispatcher;
 use App\Support\CurrencyManager;
 use App\Models\Task;
 use App\Models\User;
-use App\Models\Notification;
 use App\Models\Wallet;
-
 use Exception;
 
 class TaskService
 {
-    protected Response $response;
-    protected TextManager $textProcessor;
-    protected Queue $queueManager;
-    protected CurrencyManager $transaction;
-    protected Task $taskModel;
-    protected User $userModel;
-    protected Notification $notificationModel;
-    protected Wallet $walletModel;
     private string $baseUrl;
 
     public function __construct(
-        Response $response, 
-        TextManager $textProcessor, 
-        Queue $queueManager,
-        CurrencyManager $transaction,
-        Task $taskModel, 
-        User $userModel, 
-        Notification $notificationModel,
-        Wallet $walletModel
-    )
-    {
-        $this->response          = $response;
-        $this->textProcessor     = $textProcessor;
-        $this->queueManager      = $queueManager;
-        $this->transaction       = $transaction;
-        $this->taskModel         = $taskModel;
-        $this->userModel         = $userModel;
-        $this->notificationModel = $notificationModel;
-        $this->walletModel       = $walletModel;
-        $this->baseUrl           = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']) ? 'http://localhost/projects/demos/jobspot' : '';
+        protected Result $result,
+        protected TextManager $textProcessor, 
+        protected EventDispatcher $eventDispatcher,
+        protected CurrencyManager $transaction,
+        protected Task $taskModel, 
+        protected User $userModel, 
+        protected Wallet $walletModel
+    ) {
+        $this->baseUrl = config('app.base_path', '/projects/showcase/jobspot'); 
     }
 
     // =========================================
@@ -58,58 +40,20 @@ class TaskService
         int $reward,
         string $start,
         string $end
-    ): array {
+    ): Result {
 
         $name = $this->textProcessor->formatTitle($name);
 
         $created = $this->taskModel->createTask($name, $description, $reward, $start, $end);
         if ($created === false) {
-            return $this->response->fail('Failed to create task', 500);
+            return $this->result->error('Failed to create task', 500);
         }
 
-        $adminMessage =  "
-            Hello Admin, 
-            <br> A new task was created on the platform!
-            <br> Kindly review and take necessary actions. 
-        ";
+        $this->eventDispatcher->dispatch(
+            new TaskCreated()
+        );
 
-        $adminPushMessage = $this->textProcessor->formatPushMessage($adminMessage);
-
-        $admins = $this->userModel->allByRole('Admin');
-        
-        foreach ($admins as $admin) {
-
-            // Simple email job dispatch
-            $this->queueManager->dispatch(
-                SimpleMailJob::class,
-                [
-                    'New Task',
-                    $admin['email'],
-                    $adminMessage
-                ],
-                'emails'
-            );
-
-            // Push notification job dispatch
-            $this->queueManager->dispatch(
-                PushNotificationJob::class,
-                [
-                    'Single Admin',
-                    $admin['user_id'],
-                    'New Task',
-                    $adminPushMessage,
-                    ['url' => "{$this->baseUrl}/admin/", 'type' => 'task']
-                ],
-                'push'
-            );
-            
-            $notification = $this->notificationModel->create($adminMessage, 'New Task', $admin['user_id']);
-            if ($notification === false) {
-                $this->logError("Failed to create notification for admin: {$admin['email']}");
-            }
-        }
-
-        return $this->response->success('Task created successfully', [], 201);
+        return $this->result->success('Task created successfully', [], 201);
     }
 
     // =========================================
@@ -123,14 +67,14 @@ class TaskService
         string $start,
         string $end,
         string $status
-    ): array {
+    ): Result {
 
         $updated = $this->taskModel->updateDetails($id, $name, $description, $reward, $start, $end, $status);
         if ($updated === false) {
-            return $this->response->fail('Failed to update task', 500);
+            return $this->result->error('Failed to update task', 500);
         }
 
-        return $this->response->success('Details updated successfully');
+        return $this->result->success('Details updated successfully');
     }
 
     // =========================================
@@ -139,14 +83,14 @@ class TaskService
     public function updateStatus(
         string $status,
         int $id
-    ): array {
+    ): Result {
 
         $updated = $this->taskModel->updateStatus($status, $id);
         if ($updated === false) {
-            return $this->response->fail('Failed to update status', 500);
+            return $this->result->error('Failed to update status', 500);
         }
 
-        return $this->response->success('Status updated successfully');
+        return $this->result->success('Status updated successfully');
     }
 
     // =========================================
@@ -154,16 +98,16 @@ class TaskService
     // =========================================
     public function updateAll(
         string $status
-    ): array {
+    ): Result {
 
         $date = date('Y-m-d H:i:s');
 
         $updated = $this->taskModel->updateAll($status, $date);
         if ($updated === false) {
-            return $this->response->fail('Failed to update status', 500);
+            return $this->result->error('Failed to update status', 500);
         }
 
-        return $this->response->success('Status updated successfully');
+        return $this->result->success('Status updated successfully');
     }
 
     // =========================================
@@ -171,14 +115,14 @@ class TaskService
     // =========================================
     public function deleteTask(
         int $id
-    ): array {
+    ): Result {
 
         $deleted = $this->taskModel->deleteTask($id);
         if ($deleted === false) {
-            return $this->response->fail('Failed to delete task', 505);
+            return $this->result->error('Failed to delete task', 505);
         }
 
-        return $this->response->success('Task deleted successfully');
+        return $this->result->success('Task deleted successfully');
     }
 
     // =========================================
@@ -186,14 +130,14 @@ class TaskService
     // =========================================
     public function findOne(
         int $id
-    ): array { 
+    ): Result { 
 
         $task = $this->taskModel->findOne($id);
         if ($task === false) {
-            return $this->response->fail('Failed to fetch task', 505);
+            return $this->result->error('Failed to fetch task', 505);
         }
         
-        return $this->response->success('Task fetched successfully', ['task' => $task]);
+        return $this->result->success('Task fetched successfully', ['task' => $task]);
     }
 
     // =========================================
@@ -202,14 +146,14 @@ class TaskService
     public function loadTask(
         int $userId, 
         int $page
-    ): array { 
+    ): Result {
 
         $tasks = $this->taskModel->fetchTasks($userId, $page);
         if ($tasks === false) {
-            return $this->response->fail('Failed to fetch tasks', 505);
+            return $this->result->error('Failed to fetch tasks', 505);
         }
         
-        return $this->response->success('Tasks fetched successfully', ['tasks' => $tasks]);
+        return $this->result->success('Tasks fetched successfully', ['tasks' => $tasks]);
     }
 
     // =========================================
@@ -218,14 +162,14 @@ class TaskService
     public function findByStatus(
         string $status, 
         int $page
-    ): array { 
+    ): Result { 
 
         $tasks = $this->taskModel->findByStatus($status, $page);
         if ($tasks === false) {
-            return $this->response->fail('Failed to fetch tasks', 505);
+            return $this->result->error('Failed to fetch tasks', 505);
         }
        
-        return $this->response->success('Tasks fetched successfully', ['tasks' => $tasks]);
+        return $this->result->success('Tasks fetched successfully', ['tasks' => $tasks]);
     }
 
     // =========================================
@@ -235,14 +179,14 @@ class TaskService
         string $link, 
         int $taskId, 
         int $userId
-    ): array { 
+    ): Result { 
 
         $saved = $this->taskModel->attemptTask($link, $taskId, $userId);
         if ($saved === false) {
-            return $this->response->fail('Failed to save attempt', 500);
+            return $this->result->error('Failed to save attempt', 500);
         }
         
-        return $this->response->success('Attempt saved successfully');
+        return $this->result->success('Attempt saved successfully');
     }
 
     // =========================================
@@ -252,11 +196,11 @@ class TaskService
         int $taskId, 
         int $userId, 
         string $status
-    ): array {
+    ): Result {
 
         $updated = $this->taskModel->finalizeAttempt($taskId, $userId, $status);
         if ($updated === false) {
-            return $this->response->fail('Failed to update status', 500);
+            return $this->result->error('Failed to update status', 500);
         }
 
         $taskDetails = $this->taskModel->findOne($taskId);
@@ -275,55 +219,18 @@ class TaskService
         $userEmail   = $userDetails['email'];
         $userRole    = $userDetails['user_role'];
 
-        $statusMessages = [
-            'Approved' => "
-                Hi <b>{$userName}</b>, 
-                <br> Great news! 🎉 Your latest attempt has been <b>approved</b>. 
-                <br> A total of {$processedReward} has been credited to your task wallet.
-                <br> Login to your dashboard via this link: <b><a href='{$this->baseUrl}/login'>Visit Dashboard</a></b> to confirm.
-                <br> We hope to see more attempts from you!
-            ",
-        ];
-
-        // Fallback in case of unknown status
-        $message = $statusMessages[$status] ?? "
-            Hi <b>{$userName}</b>, 
-            <br> There has been an update to your latest task attempt. 
-            <br> Please check your dashboard for more details.
-        ";
-
-        $mail = [
-            'subject' => 'Task Approved',
-            'message' => $message
-        ];
-
-        $userPushMessage = $this->textProcessor->formatPushMessage($message);
-
-        // Simple email job dispatch
-        $this->queueManager->dispatch(
-            SimpleMailJob::class,
-            [
-                $mail['subject'],
-                $userEmail,
-                $mail['message']
-            ],
-            'emails'
+        $this->eventDispatcher->dispatch(
+            new TaskStatusUpdated(
+                userId: $userId,
+                name: $userName,
+                email: $userEmail,
+                role: $userRole,
+                status: $status,
+                amount: $processedReward,
+            )
         );
 
-        // Push notification job dispatch
-        $this->queueManager->dispatch(
-            PushNotificationJob::class,
-            [
-                "Single $userRole",
-                $userId,
-                'Task Approved',
-                $userPushMessage,
-                ['url' => "{$this->baseUrl}/login", 'type' => 'task']
-            ],
-            'push'
-        );
-
-        return $this->response->success('Task approved successfully');
+        return $this->result->success('Task approved successfully');
     }
 
     // =========================================
@@ -332,14 +239,14 @@ class TaskService
     public function getAttempt(
         int $taskId, 
         int $page
-    ): array { 
+    ): Result { 
 
         $attempts = $this->taskModel->getAttempt($taskId, $page);
         if ($attempts === false) {
-            return $this->response->fail('Failed to get attempts', 500);
+            return $this->result->error('Failed to get attempts', 500);
         }
         
-        return $this->response->success('Attempts fetched successfully', $attempts);
+        return $this->result->success('Attempts fetched successfully', $attempts);
     }
 
     // =========================================
@@ -347,14 +254,14 @@ class TaskService
     // =========================================
     public function getDescription(
         int $taskId
-    ): array { 
+    ): Result { 
 
         $description = $this->taskModel->getDescription($taskId);
         if ($description === false) {
-            return $this->response->fail('Failed to get description', 500);
+            return $this->result->error('Failed to get description', 500);
         }
         
-        return $this->response->success('Description fetched successfully', ['description' => $description]);
+        return $this->result->success('Description fetched successfully', ['description' => $description]);
     }
 
     // =========================================

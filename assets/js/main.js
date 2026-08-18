@@ -89,13 +89,13 @@ import { displayMessage } from "./ui/index.js";
       // Send payment request to backend
       const result = await makeRequest(`/test/ping`, "GET", payload);
 
-      if (result.status === 200) {
+      if (result.isSuccessful()) {
         console.log(`Server responsed with success message: ${result.message}`);
       } else {
         console.log(`Server responsed with error message: ${result.message}`);
       }
-    } catch (err) {
-      console.log(`An error occurred and the error details: ${err}`);
+    } catch (response) {
+      console.log(`An error occurred and the error details: ${response.message}`);
     }
   }
 
@@ -107,19 +107,40 @@ import { displayMessage } from "./ui/index.js";
     const payload = {};
     try {
       // Send payment request to backend
-      const result = await makeRequest(`/test/beep`, "GET", payload);
+      const result = await makeRequest(`/test/redis`, "GET", payload);
 
-      if (result.status === 200) {
+      if (result.isSuccessful()) {
         console.log(`Server responsed with success message: ${result.message}`);
       } else {
         console.log(`Server responsed with error message: ${result.message}`);
       }
-    } catch (err) {
-      console.log(`An error occurred and the error details: ${err}`);
+    } catch (response) {
+      console.log(`An error occurred and the error details: ${response.message}`);
+    }
+  }
+
+   // -------------------------------------------------
+  // Event Test
+  // -------------------------------------------------
+  async function testEvent() {
+    // Prepare data
+    const payload = {};
+    try {
+      // Send payment request to backend
+      const result = await makeRequest(`/test/event`, "GET", payload);
+
+      if (result.isSuccessful()) {
+        console.log(`Server responsed with success message: ${result.message}`);
+      } else {
+        console.log(`Server responsed with error message: ${result.message}`);
+      }
+    } catch (response) {
+      console.log(`An error occurred and the error details: ${response.message}`);
     }
   }
 
   // testApi();
   // testRedis();
+  //testEvent();
 
 })(jQuery);

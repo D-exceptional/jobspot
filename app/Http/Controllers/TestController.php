@@ -1,35 +1,46 @@
 <?php
+
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Http\Response;
 use App\Services\TestService;
 
-class TestController
+class TestController extends Controller
 {
-    protected Response $response;
-    protected TestService $service;
-
-    public function __construct(Response $response, TestService $service)
-    {
-        $this->response = $response;
-        $this->service  = $service;
-    }
+    public function __construct(
+        protected Response $response,
+        protected TestService $service
+    ) {}
 
     // =========================================
     // CHECK API WORKING STATUS
     // =========================================
-    public function ping() 
+    public function ping(): Response
     {
         $result = $this->service->ping();
-        return $this->response->flash($result);
+
+        return $this->response->json($result->toArray(), $result->status());
     }
 
     // =========================================
     // TEST REDIS CONNECTION
     // =========================================
-    public function beep()
+    public function redis(): Response
     {
-        $result = $this->service->beep();
-        return $this->response->flash($result);
+        $result = $this->service->redis();
+
+        return $this->response->json($result->toArray(), $result->status());
+    }
+
+    // =========================================
+    // TEST EVENT DISPATCHER
+    // =========================================
+    public function event(): Response
+    {
+        $result = $this->service->event();
+
+        return $this->response->json($result->toArray(), $result->status());
     }
 }

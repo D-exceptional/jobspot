@@ -56,7 +56,7 @@ import { redirect } from "../../../assets/js/modules/index.js";
         const result = await makeRequest(`/user/otp`, "POST", payload);
 
         if (
-          result.status === 200 &&
+          result.isSuccessful() &&
           result.message === "OTP sent to your email"
         ) {
           manageButton("Redirecting...");
@@ -66,8 +66,8 @@ import { redirect } from "../../../assets/js/modules/index.js";
           displayMessage(`${result.message}`, "info");
           manageButton("Verify Email", false);
         }
-      } catch (err) {
-        displayMessage("Network error occured", "warning");
+      } catch (response) {
+        displayMessage(response.message, "warning");
         manageButton("Verify Email", false);
       }
     }

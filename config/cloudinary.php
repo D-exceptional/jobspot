@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'cloud' => [
         'cloud_name' => env('CLOUDINARY_CLOUD_NAME', ''),

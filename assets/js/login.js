@@ -99,7 +99,10 @@ import PushClient from "./push/PushClient.js";
           payload,
         );
 
-        if (result.status === 200 && result.message === "Login successful") {
+        if (
+          result.isSuccessful() &&
+          result.message === "Login successful"
+        ) {
           // Sync push notification subscription
           await PushClient.sync(true);
           manageButton("Redirecting...");
@@ -107,7 +110,7 @@ import PushClient from "./push/PushClient.js";
             redirect(result.data.dashboard);
           }, 500);
         } else {
-          displayMessage(`${result.message}`, "info");
+          displayMessage(result.message, "info");
           manageButton("Login", false);
 
           trials--;
@@ -130,8 +133,9 @@ import PushClient from "./push/PushClient.js";
             }, 7000);
           }
         }
-      } catch (err) {
-        displayMessage("Network error occured", "warning");
+      } 
+      catch (response) {
+        displayMessage(response.message, "warning");
         manageButton("Login", false);
       }
       /*
@@ -148,7 +152,7 @@ import PushClient from "./push/PushClient.js";
       const result = await makeRequest(`/user/otp`, "POST", payload);
 
       if (
-        result.status === 200 &&
+        result.isSuccessful() &&
         result.message === "OTP sent to your email"
       ) {
         $(
@@ -159,13 +163,13 @@ import PushClient from "./push/PushClient.js";
         $(".guide-text").text("Update your password");
         manageButton("Update Password", false);
       } else {
-        displayMessage("Could not get otp", "warning");
+        displayMessage(result.message, "warning");
         $(".guide-text").text("Verify your email address");
         manageButton("Verify Email", false);
       }
-    } catch (err) {
-      console.log(err);
-      displayMessage("Network error occured", "warning");
+    } 
+    catch (response) {
+      displayMessage(response.message, "warning");
       $(".guide-text").text("Verify your email address");
       manageButton("Verify Email", false);
     }
@@ -218,7 +222,7 @@ import PushClient from "./push/PushClient.js";
         );
 
         if (
-          result.status === 200 &&
+          result.isSuccessful() &&
           result.message === "Password reset successful"
         ) {
           setTimeout(function () {
@@ -236,8 +240,9 @@ import PushClient from "./push/PushClient.js";
           $(".guide-text").text("Update your password");
           manageButton("Update password", false);
         }
-      } catch (err) {
-        displayMessage("Network error occured", "warning");
+      } 
+      catch (response) {
+        displayMessage(response.message, "warning");
         $(".guide-text").text("Update your password");
         manageButton("Update password", false);
       }

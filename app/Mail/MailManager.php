@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
 use PHPMailer\PHPMailer\PHPMailer;
@@ -10,22 +12,15 @@ use App\Models\Notification;
 
 class MailManager
 {
-    protected Mail $mailModel;
-
-    protected Notification $notificationModel;
-
     protected array $smtpConfig = [];
 
     public function __construct(
-        Mail $mailModel,
-        Notification $notificationModel
+        protected Mail $mailModel,
+        protected Notification $notificationModel
     ) {
-        $this->mailModel         = $mailModel;
-        $this->notificationModel = $notificationModel;
-
-        date_default_timezone_set('Africa/Lagos');
-
         $this->smtpConfig = config('mail');
+        
+        date_default_timezone_set('Africa/Lagos');
     }
 
     // =====================================================
@@ -249,11 +244,36 @@ class MailManager
         string $type = 'Text'
     ): array {
 
-        $batches = array_chunk($array, 10);
-
         $errors = [];
 
         $successful = 0;
+
+        if (count($array) === 0) {
+
+            $errors[] = [
+                'type'    => 'SYSTEM_ERROR',
+                'email'   => null,
+                'message' => 'No recipients found'
+            ];
+
+            $this->logError($errors);
+
+            return [
+                'success' => empty($errors),
+
+                'message' => 'No recipients found for this batch mailing process',
+
+                'summary' => [
+                    'total'      => count($array),
+                    'successful' => $successful,
+                    'failed'     => count($errors)
+                ],
+
+                'errors' => $errors
+            ];
+        }
+
+        $batches = array_chunk($array, 10);
 
         foreach ($batches as $index => $batch) {
 

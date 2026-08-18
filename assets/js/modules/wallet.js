@@ -63,25 +63,21 @@ export async function verifyPayment(id, reference, amount, currency) {
 
   try {
     // Send payment request to backend
-    const result = await makeRequest(
-      `/payment/verify/auto`,
-      "POST",
-      payload
-    );
+    const result = await makeRequest(`/payment/verify/auto`, "POST", payload);
 
     if (
-      result.status === 200 &&
+      result.isSuccessful() &&
       result.message === "Your wallet has been credited successfully"
     ) {
       displayMessage(
         "Payment was successful. Check your mail for more details",
-        "success"
+        "success",
       );
     } else {
       displayMessage("Could not verify payment", "warning");
     }
-  } catch (err) {
-    displayMessage("Network error occured", "warning");
+  } catch (response) {
+    displayMessage(response.message, "warning");
   }
 }
 

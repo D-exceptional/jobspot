@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Core\Config;
 use App\Core\Application;
 use App\Core\Container;
+use App\Routing\UrlGenerator;
 
 if (!function_exists('app')) {
 
@@ -74,6 +77,31 @@ if (!function_exists('storage_path')) {
 
         return base_path('storage') .
             ($path ? DIRECTORY_SEPARATOR . $path : '');
+    }
+}
+
+/**
+ * -----------------------------------------
+ * Route url helper
+ * -----------------------------------------
+ */
+if (!function_exists('route')) {
+
+    /**
+     * Generate a URL from a named route.
+     */
+    function route(
+        string $name,
+        array $parameters = []
+    ): string {
+
+        return app()
+            ->container()
+            ->get(UrlGenerator::class)
+            ->route(
+                $name,
+                $parameters
+            );
     }
 }
 

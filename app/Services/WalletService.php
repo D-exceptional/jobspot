@@ -1,49 +1,36 @@
 <?php
+
+declare(strict_types=1);
+
 namespace App\Services;
 
-use App\Http\Response;
+use App\Core\Result;
 use App\Support\TextManager;
-use App\Queue\Queue;
-use App\Jobs\SimpleMailJob;
-use App\Jobs\PushNotificationJob;
+use App\Events\Wallet\RequestPlaced;
+use App\Events\Wallet\PaymentProcessed;
+use App\Events\Wallet\RegistrationPaymentFinalized;
+use App\Events\EventDispatcher;
 use App\Support\CurrencyManager;
 use App\Models\Wallet;
 use App\Models\User;
-use App\Models\Notification;
 
 class WalletService 
 {
-    protected Response $response;
-    protected TextManager $textProcessor;
-    protected Queue $queueManager;
-    protected CurrencyManager $currencyManager;
-    protected Wallet $walletModel;
-    protected User $userModel;
-    protected Notification $notificationModel;
     protected string $secretKey;
     protected string $currency;
     private string $baseUrl;
 
     public function __construct(
-        Response $response,
-        TextManager $textProcessor,
-        Queue $queueManager,
-        CurrencyManager $currencyManager,
-        Wallet $walletModel, 
-        User $userModel, 
-        Notification $notificationModel
-    )
-    {
-        $this->response          = $response;
-        $this->textProcessor     = $textProcessor;
-        $this->queueManager      = $queueManager;
-        $this->currencyManager   = $currencyManager;
-        $this->walletModel       = $walletModel;
-        $this->userModel         = $userModel;
-        $this->notificationModel = $notificationModel;
-        $this->secretKey         = $_ENV['FLW_SECRET_KEY']; 
-        $this->currency          = $_ENV['BASE_CURRENCY']; 
-        $this->baseUrl           = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']) ? 'http://localhost/projects/demos/jobspot' : ''; 
+        protected Result $result,
+        protected TextManager $textProcessor,
+        protected EventDispatcher $eventDispatcher,
+        protected CurrencyManager $currencyManager,
+        protected Wallet $walletModel, 
+        protected User $userModel, 
+    ) {
+        $this->secretKey  = env('FLW_SECRET_KEY'); 
+        $this->currency   = env('BASE_CURRENCY'); 
+        $this->baseUrl    = config('app.base_path', '/projects/showcase/jobspot'); 
     }
 
     // =========================================
@@ -57,28 +44,25 @@ class WalletService
         string $identifier, 
         string $narration, 
         string $receipt
-    ): array { 
+    ): Result { 
 
         $reference = $this->walletModel->createPayment($amount, $channel, $facilitatorId, $userId, $identifier, $narration, $receipt);
         if ($reference === null) {
-            return $this->response->fail('Failed to generate reference', 500);
+            return $this->result->error('Failed to generate reference', 500);
         }
 
         $userDetails = $this->userModel->findById($userId);
-        $userName    = $userDetails['fullname'];
-        $userEmail   = $userDetails['email'];
-        $userContact = $userDetails['contact'];
 
         $data = [
             'reference' => $reference, 
             'user' => [
-                'name' => $userName, 
-                'email' => $userEmail, 
-                'phone' => $userContact
+                'name'  => $userDetails['fullname'], 
+                'email' => $userDetails['email'], 
+                'phone' => $userDetails['contact']
             ]
         ];
         
-        return $this->response->success('Payment reference generated', $data);
+        return $this->result->success('Payment reference generated', $data);
     }
 
     // =========================================
@@ -89,14 +73,14 @@ class WalletService
         string $bank, 
         string $code, 
         int $userId
-    ): array { 
+    ): Result { 
 
         $updated = $this->walletModel->updateDetails($account, $bank, $code, $userId);
         if ($updated === false) {
-            return $this->response->fail('Failed to update details', 400);
+            return $this->result->error('Failed to update details', 400);
         }
 
-        return $this->response->success('Details updated successfully');
+        return $this->result->success('Details updated successfully');
     }
 
     // =========================================
@@ -107,11 +91,12 @@ class WalletService
         string $description,
         string $narration,  
         array $user
-    ): array {
+    ): Result {
 
-        $userId   = $user['id'];
-        $userName = $user['name'];
-        $userType = ucfirst($user['role']);
+        $userId    = $user['id'];
+        $userName  = $user['name'];
+        $userEmail = $user['email'];
+        $userRole  = ucfirst($user['role']);
 
         $bankDetails     = $this->walletModel->getBankDetails($userId);
         $bank            = $bankDetails['bank_name'];
@@ -119,71 +104,38 @@ class WalletService
         $withdrawalTable = $this->getWithdrawalTable($description);
 
         if (!$bank || $bank === 'None' || !$account || $account === 0) {
-            return $this->response->fail('Bank details not available. Enter bank details via the profile page to proceed', 400);
+            return $this->result->error('Bank details not available. Enter bank details via the profile page to proceed', 400);
         }
 
         $balance = $this->walletModel->getBalance($withdrawalTable, $userId);
         if ($balance === false) {
-           return $this->response->fail('Failed to get balance', 500);
+           return $this->result->error('Failed to get balance', 500);
         }
 
         if ($balance === 0 || $amount > $balance) {
-            return $this->response->fail('Insufficient balance', 400);
+            return $this->result->error('Insufficient balance', 400);
         }
 
         $processedWithdrawal = $this->currencyManager->format((float) $amount); // In Naira
 
         $request = $this->walletModel->requestFunds($amount, $bank, $account, $narration, $userId);
         if ($request === false) {
-           return $this->response->fail('Failed to place withdrawal', 500);
+           return $this->result->error('Failed to place withdrawal', 500);
         }
 
         $this->walletModel->debitWallet($withdrawalTable, $amount, $userId);
 
-        $userMessage = "
-            Hi <b>{$userName}</b>, 
-            <br> You have successfully placed a withdrawal of <b>{$processedWithdrawal}</b>. 
-            <br> A total of <b>{$processedWithdrawal}</b> will be paid into your bank account shortly. 
-            <br> Have a great day ahead.
-        ";
-
-        $notification = $this->notificationModel->create($userMessage, 'Fund Request', $userId);
-        if ($notification === false) {
-            $this->logError("Failed to create notification for user: {$userName}");
-        }
-
-        $mail = [
-            'subject' => 'Withdrawal Initiated',
-            'message' => $userMessage,
-        ];
-
-        // Simple email job dispatch
-        $this->queueManager->dispatch(
-            SimpleMailJob::class,
-            [
-                $mail['subject'],
-                $user['email'],         
-                $mail['message']
-            ],
-            'emails'
+        $this->eventDispatcher->dispatch(
+            new RequestPlaced(
+                userId: $userId,
+                name: $userName,
+                email: $userEmail,
+                role: $userRole,
+                amount: $processedWithdrawal
+            )
         );
 
-        $userPushMessage = $this->textProcessor->formatPushMessage($userMessage);
-
-        // Push notification job dispatch
-        $this->queueManager->dispatch(
-            PushNotificationJob::class,
-            [   
-                "Single {$userType}", 
-                $userId, 
-                'Withdrawal Initiated', 
-                $userPushMessage, 
-                ['url' => "{$this->baseUrl}/login", 'type' => 'withdrawal']
-            ],
-            'push'
-        );
-
-        return $this->response->success('Withdrawal successful');
+        return $this->result->success('Withdrawal successful');
     }
 
     // =========================================
@@ -197,7 +149,7 @@ class WalletService
         string $currency,
         string $reference,
         string $name
-    ): array {
+    ): Result {
 
         $url = "https://api.flutterwave.com/v3/transfers";
 
@@ -228,10 +180,10 @@ class WalletService
 
         if (isset($result['status']) && $result['status'] === 'success') {
             
-            return $this->response->success('Transfer queued successfully', $result);
+            return $this->result->success('Transfer queued successfully', $result);
         } else {
             
-            return $this->response->fail('Transfer queue failed', 400, $result);
+            return $this->result->error('Transfer queue failed', 400, $result);
         }
     }
 
@@ -241,7 +193,7 @@ class WalletService
     public function bulkTransfer(
         string $title,
         array $payouts
-    ): array {
+    ): Result {
 
         $url = "https://api.flutterwave.com/v3/bulk-transfers";
 
@@ -268,10 +220,10 @@ class WalletService
         
             // $totalAmount = array_sum(array_column($payouts, 'amount'));
 
-            return $this->response->success('Bulk transfer queued successfully', $result);
+            return $this->result->success('Bulk transfer queued successfully', $result);
         } else {
             
-            return $this->response->fail('Bulk transfer queue failed', 400, $result);
+            return $this->result->error('Bulk transfer queue failed', 400, $result);
         }
     }
 
@@ -281,14 +233,14 @@ class WalletService
     public function getByReference(
         string $type,
         string $reference
-    ): array {
+    ): Result {
 
         $payment = $this->walletModel->getOne($type, $reference);
         if ($payment === false) {
-            return $this->response->fail('Failed to fetch payment', 500);
+            return $this->result->error('Failed to fetch payment', 500);
         }
         
-        return $this->response->success('Payment fetched', ['payment' => $payment]);
+        return $this->result->success('Payment fetched', ['payment' => $payment]);
     }
 
     // =========================================
@@ -298,14 +250,14 @@ class WalletService
         string $type, 
         int $userId,
         int $page
-    ): array {
+    ): Result {
 
         $payments = $this->walletModel->getPaymentsByUser($type, $userId, $page);
         if ($payments === false) {
-            return $this->response->fail('Failed to fetch payments', 400);
+            return $this->result->error('Failed to fetch payments', 400);
         }
         
-        return $this->response->success('Payments fetched', $payments);
+        return $this->result->success('Payments fetched', $payments);
     }
 
     // =========================================
@@ -314,14 +266,14 @@ class WalletService
     public function getPaymentsByType(
         string $type, 
         int $page
-    ): array {
+    ): Result {
 
         $payments = $this->walletModel->getPaymentsByType($type, $page);
         if ($payments === false) {
-            return $this->response->fail('Failed to fetch payments', 400);
+            return $this->result->error('Failed to fetch payments', 400);
         }
         
-        return $this->response->success('Payments fetched', ['payments' => $payments]);
+        return $this->result->success('Payments fetched', ['payments' => $payments]);
     }
 
     // =========================================
@@ -331,14 +283,14 @@ class WalletService
         string $type,
         string $status, 
         int $page
-    ): array {
+    ): Result {
 
         $payments = $this->walletModel->getPaymentsByStatus($type, $status, $page);
         if ($payments === false) {
-            return $this->response->fail('Failed to fetch payments', 400);
+            return $this->result->error('Failed to fetch payments', 400);
         }
         
-        return $this->response->success('Payments fetched', ['payments' => $payments]);
+        return $this->result->success('Payments fetched', ['payments' => $payments]);
     }
 
     // =========================================
@@ -347,14 +299,14 @@ class WalletService
     public function getPayoutsByStatus(
         string $status, 
         int $page
-    ): array {
+    ): Result {
 
         $payments = $this->walletModel->getWithdrawalsByStatus($status, $page);
         if (count($payments['payments']) === 0) {
-            return $this->response->fail('Failed to fetch payments', 400);
+            return $this->result->error('Failed to fetch payments', 400);
         }
         
-        return $this->response->success('Payments fetched', $payments);
+        return $this->result->success('Payments fetched', $payments);
     }
 
     // =========================================
@@ -364,14 +316,14 @@ class WalletService
         string $channel, 
         string $status, 
         int $page
-    ): array {
+    ): Result {
 
         $payments = $this->walletModel->getPaymentsByChannel($channel, $status, $page);
         if (count($payments['payments']) === 0) {
-            return $this->response->fail('Failed to fetch payments', 400);
+            return $this->result->error('Failed to fetch payments', 400);
         }
         
-        return $this->response->success('Payments fetched', $payments);
+        return $this->result->success('Payments fetched', $payments);
     }
 
     // =========================================
@@ -379,7 +331,7 @@ class WalletService
     // =========================================
     private function decodeReference(
         string $reference
-    ): array {
+    ): Result {
 
         $parts = explode('-', $reference);
 
@@ -434,7 +386,7 @@ class WalletService
         $userDetails = $this->userModel->findById($userId);
         $userName    = $userDetails['fullname'];
         $userEmail   = $userDetails['email'];
-        $userType    = $userDetails['user_role'];
+        $userRole    = $userDetails['user_role'];
 
         if ($status === 'successful') {
 
@@ -444,48 +396,15 @@ class WalletService
 
             $this->walletModel->updateWithdrawalStatus('Completed', $reference);
 
-            $payoutMessage = "
-                Hi <b>{$userName}</b>, 
-                <br> You have received a payout of <b>{$processedAmount}</b> from Mrsamase.
-                <br> Your transaction reference is: <b>{$reference}</b>.
-                <br> We hope to see more sales from your stores</b>.
-                <br> Have a great day ahead.
-            ";
-
-            $notification = $this->notificationModel->create($payoutMessage, 'Fund Payout', $userId);
-            if ($notification === false) {
-                $this->logError("Failed to create notification for user: {$userName}");
-            }
-
-            $mail = [
-                'subject' => 'Mrsamase Payout',
-                'message' => $payoutMessage,
-            ];
-
-            $userPushMessage = $this->textProcessor->formatPushMessage($payoutMessage);
-
-            // Simple email job dispatch
-            $this->queueManager->dispatch(
-                SimpleMailJob::class,
-                [
-                    $mail['subject'],
-                    $userEmail,
-                    $mail['message']
-                ],
-                'emails'
-            );
-
-            // Push notification job dispatch
-            $this->queueManager->dispatch(
-                PushNotificationJob::class,
-                [
-                    "Single {$userType}", 
-                    $userId, 
-                    'Company Payout', 
-                    $userPushMessage, 
-                    ['url' => "{$this->baseUrl}/login", 'type' => 'payout']
-                ],
-                'push'
+            $this->eventDispatcher->dispatch(
+                new PaymentProcessed(
+                    userId: $userId,
+                    name: $userName,
+                    email: $userEmail,
+                    role: $userRole,
+                    amount: $processedAmount,
+                    reference: $reference,
+                )
             );
 
             return true;
@@ -513,27 +432,23 @@ class WalletService
         define('SHARED_ADMIN_COMMISSION', 5000);  
         define('SHARED_SAVINGS_COMMISSION', 1000);
         define('AFFILIATE_COMMISSION', 4000);
-        // define('MONTHLY_COMMISSION', 1000);
-        // define('TOP_LEADER_COMMISSION', 500);
 
         $topAdmins          = json_decode(TOP_LEVEL_ADMINS);
         $isAdminRegistraion = in_array($facilitatorId, $topAdmins);
 
         if ($isAdminRegistraion) {
+
             $this->distributeAdminCommission(DIRECT_ADMIN_COMMISSION, 'Admin');
             $this->walletModel->updateLegacyWallet('wallet_savings', DIRECT_SAVINGS_COMMISSION);
+
             return true;
         }
         else {
+
             $this->walletModel->updateLegacyWallet('wallet_savings', SHARED_SAVINGS_COMMISSION);
-            // $this->walletModel->updateLegacyWallet('wallet_appreciation', MONTHLY_COMMISSION);
             $this->walletModel->updateAffiliateWallet(AFFILIATE_COMMISSION, $facilitatorId);
-            /*$topLeaders = $this->userModel->getTopLeaders();
-            foreach ($topLeaders as $leader) {
-                $this->walletModel->creditWallet('wallet_bonus', TOP_LEADER_COMMISSION, $leader['user_id']);
-                $this->walletModel->creditWallet('wallet_bonus_backup', TOP_LEADER_COMMISSION, $leader['user_id']);
-            }*/
             $this->distributeAdminCommission(SHARED_ADMIN_COMMISSION, 'Leader');
+
             return true;
         }
     }
@@ -577,8 +492,19 @@ class WalletService
         $userDetails    = $this->userModel->findById($userId);
         $userName       = $userDetails['fullname'];
         $userEmail      = $userDetails['email'];
-        $userType       = strtolower($userDetails['user_role']);
+        $userRole       = strtolower($userDetails['user_role']);
         $facilitatorId  = $record['facilitator_id'];
+
+        // Store registration enabler
+        $regType = 'Admin';
+
+        // Store affiliate details if any
+        $affiliateData = [
+            'id' => null,
+            'name' => null,
+            'email' => null,
+            'role' => null,
+        ];
 
         if ($status === 'successful') {
 
@@ -588,135 +514,36 @@ class WalletService
             $this->processCommissions($facilitatorId);
             $this->walletModel->updatePaymentStatus('Completed', $reference);
 
-            $mail = [
-                'subject' => 'Successful Registration',
-                'message' => "
-                    Hi <b>{$userName}</b>, 
-                    <br> You have successfully registered on Mrsamase. 
-                    <br> Login to your dashboard here: <b><a href='{$this->baseUrl}/login'>Login to dashboard</a></b>
-                    <br> We are happy to have you onboard.
-                ",
-            ];
-
-            $userPushMessage = $this->textProcessor->formatPushMessage($mail['message']);
-
-            // Simple email job dispatch
-            $this->queueManager->dispatch(
-                SimpleMailJob::class,
-                [
-                    $mail['subject'],
-                    $userEmail,
-                    $mail['message']
-                ],
-                'emails'
-            );
-
-            // Push notification job dispatch
-            $this->queueManager->dispatch(
-                PushNotificationJob::class,
-                [
-                    "Single {$userType}", 
-                    $userId, 
-                    'Successful Registration', 
-                    $userPushMessage,
-                    ['url' => "{$this->baseUrl}/login", 'type' => 'registration']
-                ],
-                'push'
-            );
 
             if (!in_array($facilitatorId, [1, 2, 3])) {
+
+                $regType = 'Affiliate';
 
                 $affiliateDetails = $this->userModel->findById($facilitatorId);
                 $affiliateName    = $affiliateDetails['fullname'];
                 $affiliateEmail   = $affiliateDetails['email'];
+                $affiliateRole    = strtolower($affiliateDetails['user_role']);
 
-                $affiliateMessage = "
-                    Congratulations {$affiliateName}!
-                    <br> You've earned a commission for a successful referral.
-                    <br> You can access your account to verify this transaction.
-                    <br> Login to your dashboard here: <b><a href='{$this->baseUrl}/login'>Login to dashboard</a></b>
-                    <br> We look forward to seeing more referrals from you.
-                ";
+                // Update affiliate data
+                $affiliateData['id']    = $facilitatorId;
+                $affiliateData['name']  = $affiliateName;
+                $affiliateData['email'] = $affiliateEmail;
+                $affiliateData['role']  = $affiliateRole;
 
-                $notification = $this->notificationModel->create($affiliateMessage, 'New Commission', $facilitatorId);
-                if ($notification === false) {
-                    // return $this->response->fail('Failed to create notification for user', 500);
-                    $this->logError("Failed to create notification for affiliate: {$affiliateName}");
-                }
-
-                $mail = [
-                    'subject' => 'New Commission',
-                    'message' => $affiliateMessage,
-                ];
-
-                $affiliatePushMessage = $this->textProcessor->formatPushMessage($affiliateMessage);
-
-                // Simple email job dispatch
-                $this->queueManager->dispatch(
-                    SimpleMailJob::class,
-                    [
-                        $mail['subject'],
-                        $affiliateEmail,
-                        $mail['message']
-                    ],
-                    'emails'
-                );
-
-                // Push notification job dispatch
-                $this->queueManager->dispatch(
-                    PushNotificationJob::class,
-                    [
-                        'Single Leader', 
-                        $facilitatorId, 
-                        'New Commission', 
-                        $affiliatePushMessage, 
-                        ['url' => "{$this->baseUrl}/login", 'type' => 'commission']
-                    ],
-                    'push'
-                );
             }
 
-            $adminMessage =  "
-                Hello Admin, 
-                <br> A new {$userType}, <b>{$userName}</b>, just registered on the platform!
-                <br> Kindly review and take necessary actions. 
-            ";
-
-            $adminPushMessage = $this->textProcessor->formatPushMessage($adminMessage);
-
-            $admins = $this->userModel->allByRole('Admin');
-
-            foreach ($admins as $admin) {
-
-                // Simple email job dispatch
-                $this->queueManager->dispatch(
-                    SimpleMailJob::class,
-                    [
-                        'New Registration', 
-                        $admin['email'], 
-                        $adminMessage
-                    ],
-                    'emails'
-                );
-
-                // Push notification job dispatch
-                $this->queueManager->dispatch(
-                    PushNotificationJob::class,
-                    [
-                        'Single Admin', 
-                        $admin['user_id'], 
-                        'New Registration', 
-                        $adminPushMessage, 
-                        ['url' => "{$this->baseUrl}/admin", 'type' => 'registration']
-                    ],
-                    'push'
-                );
-                
-                $notification = $this->notificationModel->create($adminMessage, 'New Registration', $admin['user_id']);
-                if ($notification === false) {
-                    $this->logError("Failed to create notification for admin: {$admin['email']}");
-                }
-            }
+            $this->eventDispatcher->dispatch(
+                new RegistrationPaymentFinalized(
+                    userId: $userId,
+                    userEmail: $userEmail,
+                    userRole: $userRole,
+                    regType: $regType,
+                    affiliateId: $affiliateData['id'],
+                    affiliateName: $affiliateData['name'],
+                    affiliateEmail: $affiliateData['email'],
+                    affiliateRole: $affiliateData['role'],
+                )
+            );
 
             return true;
         }
@@ -737,14 +564,14 @@ class WalletService
     public function verifyPaymentAuto(
         int $id,
         string $reference
-    ): array {
+    ): Result {
 
         $url = "https://api.flutterwave.com/v3/transactions/{$id}/verify";
         $response = curl_exec(curl_init($url));
         $result = json_decode($response, true);
 
         if (!isset($result['data']['status'])) {
-            return $this->response->success("We are waiting for payment confirmation", ['pending' => true]);
+            return $this->result->success("We are waiting for payment confirmation", ['pending' => true]);
         }
 
         $status       = strtolower($result['data']['status']);
@@ -754,10 +581,10 @@ class WalletService
         $done = $this->finalizeTransaction($reference, $status, $amount, $denomination);
 
         if ($done) {
-            return $this->response->success("Transaction processed", ['status' => $status]);
+            return $this->result->success("Transaction processed", ['status' => $status]);
         }
 
-        return $this->response->success("Transaction pending, awaiting webhook...");
+        return $this->result->success("Transaction pending, awaiting webhook...");
     }
 
     // =========================================
@@ -765,15 +592,15 @@ class WalletService
     // =========================================
     public function verifyPaymentManual(
         string $reference
-    ): array {
+    ): Result {
 
         $record = $this->walletModel->getByReference('membership_payment', 'payment_ref', $reference, 'payment_status', 'Pending');
         if (!$record) {
-            return $this->response->fail('Payment not found', 404);
+            return $this->result->error('Payment not found', 404);
         } 
 
         if (in_array($record['status'], ['Completed', 'Failed'])) {
-            return $this->response->fail('Payment already processed', 400);
+            return $this->result->error('Payment already processed', 400);
         } 
 
         $userId        = $record['user_id'];
@@ -784,141 +611,54 @@ class WalletService
         $userRole      = strtolower($userType);
         $facilitatorId = $record['facilitator_id'];
 
+        // Store registration enabler
+        $regType = 'Admin';
+
+        // Store affiliate details if any
+        $affiliateData = [
+            'id' => null,
+            'name' => null,
+            'email' => null,
+            'role' => null,
+        ];
+
+
         $this->userModel->activateAccount($userId);
         $this->processCommissions($facilitatorId);
         $this->walletModel->updatePaymentStatus('Completed', $reference);
 
-        $mail = [
-            'subject' => 'Successful Registration',
-            'message' => "
-                Hi <b>{$userName}</b>, 
-                <br> You have successfully registered on Mrsamase. 
-                <br> Login to your dashboard here: <b><a href='{$this->baseUrl}/login'>Login to dashboard</a></b>
-                <br> We are happy to have you onboard.
-            ",
-        ];
-
-        $userPushMessage = $this->textProcessor->formatPushMessage($mail['message']);
-
-        // Simple email job dispatch
-        $this->queueManager->dispatch(
-            SimpleMailJob::class,
-            [
-                $mail['subject'],
-                $userEmail,
-                $mail['message']
-            ],
-            'emails'
-        );
-
-        // Push notification job dispatch
-        $this->queueManager->dispatch(
-            PushNotificationJob::class,
-            [
-                "Single {$userType}", 
-                $userId, 
-                'Successful Registration', 
-                $userPushMessage,
-                ['url' => "{$this->baseUrl}/login", 'type' => 'registration']
-            ],
-            'push'
-        );
 
         if (!in_array($facilitatorId, [1, 2, 3])) {
+
+            $regType = 'Affiliate';
 
             $affiliateDetails = $this->userModel->findById($facilitatorId);
             $affiliateName    = $affiliateDetails['fullname'];
             $affiliateEmail   = $affiliateDetails['email'];
+            $affiliateRole    = strtolower($affiliateDetails['user_role']);
 
-            $affiliateMessage = "
-                Congratulations {$affiliateName}!
-                <br> You've earned a commission for a successful referral.
-                <br> You can access your account to verify this transaction.
-                <br> Login to your dashboard here: <b><a href='{$this->baseUrl}/login'>Login to dashboard</a></b>
-                <br> We look forward to seeing more referrals from you.
-            ";
+            // Update affiliate data
+            $affiliateData['id']    = $facilitatorId;
+            $affiliateData['name']  = $affiliateName;
+            $affiliateData['email'] = $affiliateEmail;
+            $affiliateData['role']  = $affiliateRole;
 
-            $notification = $this->notificationModel->create($affiliateMessage, 'New Commission', $facilitatorId);
-            if ($notification === false) {
-                // return $this->response->fail('Failed to create notification for user', 500);
-                $this->logError("Failed to create notification for affiliate: {$affiliateName}");
-            }
-
-            $mail = [
-                'subject' => 'New Commission',
-                'message' => $affiliateMessage,
-            ];
-
-            $affiliatePushMessage = $this->textProcessor->formatPushMessage($affiliateMessage);
-
-            // Simple email job dispatch
-            $this->queueManager->dispatch(
-                SimpleMailJob::class,
-                [
-                    $mail['subject'],
-                    $affiliateEmail,
-                    $mail['message']
-                ],
-                'emails'
-            );
-
-            // Push notification job dispatch
-            $this->queueManager->dispatch(
-                PushNotificationJob::class,
-                [
-                    'Single Leader', 
-                    $facilitatorId, 
-                    'New Commission', 
-                    $affiliatePushMessage, 
-                    ['url' => "{$this->baseUrl}/login", 'type' => 'commission']
-                ],
-                'push'
-            );
         }
 
-        $adminMessage =  "
-            Hello Admin, 
-            <br> A new {$userRole}, <b>{$userName}</b>, just registered on the platform!
-            <br> Kindly review and take necessary actions. 
-        ";
+        $this->eventDispatcher->dispatch(
+            new RegistrationPaymentFinalized(
+                userId: $userId,
+                userEmail: $userEmail,
+                userRole: $userRole,
+                regType: $regType,
+                affiliateId: $affiliateData['id'],
+                affiliateName: $affiliateData['name'],
+                affiliateEmail: $affiliateData['email'],
+                affiliateRole: $affiliateData['role'],
+            )
+        );
 
-        $adminPushMessage = $this->textProcessor->formatPushMessage($adminMessage);
-
-        $admins = $this->userModel->allByRole('Admin');
-
-        foreach ($admins as $admin) {
-
-            // Simple email job dispatch
-            $this->queueManager->dispatch(
-                SimpleMailJob::class,
-                [
-                    'New Registration',
-                    $admin['email'],
-                    $adminMessage
-                ],
-                'emails'
-            );
-
-            // Push notification job dispatch
-            $this->queueManager->dispatch(
-                PushNotificationJob::class,
-                [
-                    'Single Admin', 
-                    $admin['user_id'], 
-                    'New Registration', 
-                    $adminPushMessage, 
-                    ['url' => "{$this->baseUrl}/admin", 'type' => 'registration']
-                ],
-                'push'
-            );
-            
-            $notification = $this->notificationModel->create($adminMessage, 'New Registration', $admin['user_id']);
-            if ($notification === false) {
-                $this->logError("Failed to create notification for admin: {$admin['email']}");
-            }
-        }
-
-        return $this->response->success('Payment processed and completed successfully', 200);
+        return $this->result->success('Payment processed and completed successfully', 200);
     }
 
     // =========================================
@@ -930,11 +670,11 @@ class WalletService
         string $period, 
         string $startDate, 
         string $endDate
-    ): array {  
+    ): Result {  
 
         $stats = $this->walletModel->getPaymentAndRevenueByPeriod($view, $userId, $period, $startDate, $endDate);
 
-        return $this->response->success('Stats fetched', $stats);
+        return $this->result->success('Stats fetched', $stats);
     }
 
     // =========================================

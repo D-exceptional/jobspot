@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 define('ROOT_PATH', __DIR__);
 
 require_once ROOT_PATH . '/vendor/autoload.php';
@@ -11,13 +13,10 @@ use App\Core\Application;
 // ------------------------------------
 $app = new Application();
 
-$app->loadEnvironment();
-$app->loadConfiguration();
-$app->registerBindings();
-$app->bootServices();
+$app->boot();
 
-// make globally accessible
+// make app globally accessible
 $GLOBALS['app'] = $app;
 
-// return container to router
-return $app->container();
+// return app instance
+return $app;

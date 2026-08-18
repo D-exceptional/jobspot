@@ -55,15 +55,18 @@ import {
     try {
       const result = await makeRequest(`/blog/stat`, "PUT", payload);
 
-      if (result && result.message === "Counter updated successfully") {
+      if (
+        result.isSuccessful() &&
+        result.message === "Counter updated successfully"
+      ) {
         displayMessage(result.message, "success");
         const count = formatStat(result.data.stats[`${payload.type}_count`]);
         $(`.${payload.type}-count`).text(count);
       } else {
         displayMessage(result.message, "info");
       }
-    } catch (err) {
-      displayMessage(`Network error occurred: ${err}`, "error");
+    } catch (response) {
+      displayMessage(response.message, "warning");
     }
   }
 })(jQuery);

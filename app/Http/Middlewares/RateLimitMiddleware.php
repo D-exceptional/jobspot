@@ -1,128 +1,129 @@
 <?php
-    namespace App\Http\Middlewares;
 
-    use App\Http\Request;
-    use App\Contracts\CacheInterface;
-    use App\Exceptions\MiddlewareException;
+declare(strict_types=1);
 
-    class RateLimitMiddleware
-    {
-        protected CacheInterface $cache;
-        protected int $maxAttempts = 60;
-        protected int $window      = 60; // seconds
+namespace App\Http\Middlewares;
 
-        public function __construct(CacheInterface $cache) 
-        {
-            $this->cache = $cache;
-        }
+use App\Http\Request;
+use App\Contracts\CacheInterface;
+use App\Exceptions\MiddlewareException;
 
-        // =========================================
-        // HANDLE BASIC RATE LIMITING
-        // =========================================
-        public function handle(
-            Request $request, 
-            callable $next, 
-            array $config = []
-        ) {
+class RateLimitMiddleware
+{
+    protected int $maxAttempts = 60;  // max attempts
+    protected int $window      = 60; // total seconds
 
-            if (!function_exists('apcu_fetch')) {
-                // Re-enable this when APCu is available, for now we just skip rate limiting if it's not present
-                // throw new MiddlewareException('APCu is not enabled', 505, 'json', '/login');
+    public function __construct(
+        protected CacheInterface $cache
+    ) {}
 
-                // Fallback for localhost/dev
-                return $next($request);
-            }
+    // =========================================
+    // HANDLE BASIC RATE LIMITING
+    // =========================================
+    public function handle(
+        Request $request, 
+        callable $next, 
+        array $config = []
+    ) {
 
-            $userId = $request->user()['id'];
-            $userIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        if (!function_exists('apcu_fetch')) {
+            // Re-enable this when APCu is available, for now we just skip rate limiting if it's not present
+            // throw new MiddlewareException('APCu is not enabled', 505, 'json', '/login');
 
-            $identifier = $userId ? "user:$userId" : "ip:$userIp";
-            $scope      = $config['scope'] ?? 'global';
-            $key        = "rate:{$scope}:{$identifier}";
-
-            $result = $this->check($userId, $key, $config);
-            if (!$result['ok']) {
-                throw new MiddlewareException($result['message'], $result['status'], 'json', '/login');
-            }
-
-            // Continue pipeline
+            // Fallback for localhost/dev
             return $next($request);
         }
 
-        // =========================================
-        // CHECK REQUEST WINDOW COUNT
-        // =========================================
-        public function check(
-            ?int $userId, 
-            string $key, 
-            array $options
-        ): array {
+        $userId = $request->user()['id'];
+        $userIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 
-            $success = false;
-            $now     = time();
-            $data    = $this->cache->get($key);
+        $identifier = $userId ? "user:$userId" : "ip:$userIp";
+        $scope      = $config['scope'] ?? 'global';
+        $key        = "rate:{$scope}:{$identifier}";
 
-            if (!$success || $now > $data['reset_at']) {
-                $this->cache->set($key, [
-                    'attempts' => 1,
-                    'reset_at' => $now + $this->window
-                ], $this->window);
+        $result = $this->check($userId, $key, $config);
+        if (!$result['ok']) {
+            throw new MiddlewareException($result['message'], $result['status'], 'json', '/login');
+        }
 
-                return $this->success();
-            }
+        // Continue pipeline
+        return $next($request);
+    }
 
-            // optional: different limits for logged-in / anonymous
-            $limit = !is_null($userId) ? ($options['userLimit'] ?? $this->maxAttempts) : ($options['anonLimit'] ?? ($this->maxAttempts / 3));
+    // =========================================
+    // CHECK REQUEST WINDOW COUNT
+    // =========================================
+    public function check(
+        ?int $userId, 
+        string $key, 
+        array $options
+    ): array {
 
-            if ($data['attempts'] >= $limit) {
-                $remainingSeconds = max(0, $data['reset_at'] - $now);
+        $success = false;
+        $now     = time();
+        $data    = $this->cache->get($key);
 
-                $minutes = intdiv($remainingSeconds, 60);
-                $seconds = $remainingSeconds % 60;
-
-                $message = $minutes > 0
-                    ? "Rate limit exceeded. Try again in {$minutes} minute" . ($minutes > 1 ? 's' : '') .
-                    ($seconds > 0 ? " {$seconds} second" . ($seconds > 1 ? 's' : '') : '')
-                    : "Rate limit exceeded. Try again in {$seconds} second" . ($seconds > 1 ? 's' : '');
-
-                return $this->fail($message, $remainingSeconds);
-            }
-
-            $data['attempts']++;
-            $this->cache->set($key, $data, $data['reset_at'] - $now);
+        if (!$success || $now > $data['reset_at']) {
+            $this->cache->set($key, [
+                'attempts' => 1,
+                'reset_at' => $now + $this->window
+            ], $this->window);
 
             return $this->success();
         }
 
-        // =========================================
-        // SUCCESS MESSAGE HELPER
-        // =========================================
-        protected function success(): array
-        {
-            return [
-                'ok'       => true,
-                'status'   => 200,
-                'message'  => 'Limit validated',
-                'action'   => 'continue',
-                'redirect' => null,
-            ];
+        // optional: different limits for logged-in / anonymous
+        $limit = !is_null($userId) ? ($options['userLimit'] ?? $this->maxAttempts) : ($options['anonLimit'] ?? ($this->maxAttempts / 3));
+
+        if ($data['attempts'] >= $limit) {
+            $remainingSeconds = max(0, $data['reset_at'] - $now);
+
+            $minutes = intdiv($remainingSeconds, 60);
+            $seconds = $remainingSeconds % 60;
+
+            $message = $minutes > 0
+                ? "Rate limit exceeded. Try again in {$minutes} minute" . ($minutes > 1 ? 's' : '') .
+                ($seconds > 0 ? " {$seconds} second" . ($seconds > 1 ? 's' : '') : '')
+                : "Rate limit exceeded. Try again in {$seconds} second" . ($seconds > 1 ? 's' : '');
+
+            return $this->fail($message, $remainingSeconds);
         }
 
-        // =========================================
-        // FAILURE MESSAGE HELPER
-        // =========================================
-        protected function fail(
-            string $message, 
-            int $retry
-        ): array {
+        $data['attempts']++;
+        $this->cache->set($key, $data, $data['reset_at'] - $now);
 
-            return [
-                'ok'       => false,
-                'status'   => 429,
-                'message'  => $message,
-                'action'   => 'json',
-                'redirect' => null,
-                'retry'    => $retry,
-            ];
-        }
+        return $this->success();
     }
+
+    // =========================================
+    // SUCCESS MESSAGE HELPER
+    // =========================================
+    protected function success(): array
+    {
+        return [
+            'ok'       => true,
+            'status'   => 200,
+            'message'  => 'Limit validated',
+            'action'   => 'continue',
+            'redirect' => null,
+        ];
+    }
+
+    // =========================================
+    // FAILURE MESSAGE HELPER
+    // =========================================
+    protected function fail(
+        string $message, 
+        int $retry
+    ): array {
+
+        return [
+            'ok'       => false,
+            'status'   => 429,
+            'message'  => $message,
+            'action'   => 'json',
+            'redirect' => null,
+            'retry'    => $retry,
+        ];
+    }
+}

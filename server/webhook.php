@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 // Include setup file
 require dirname(__DIR__, 2) . '/bootstrap.php';
 

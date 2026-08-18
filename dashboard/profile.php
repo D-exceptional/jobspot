@@ -1,256 +1,277 @@
-<?php
-    // Import necessary files and initialize variables
-    use App\Models\Wallet;
+<?php 
 
-    // Include the initialization file which sets up autoloading, database connection, and session management
-    include_once __DIR__ . '/includes/init.php';
+  declare(strict_types=1);
+  
+  // Import Necessary Classes
+  use App\Support\BankManager;
+  use App\Models\Wallet;
 
-    // Initialize Necessary Models
-    $walletModel = $app->container()->get(Wallet::class);
+  // Import Initializer File
+  require_once __DIR__ . '/includes/init.php'; 
 
-    // Get User Details
-    $userDetails = $userModel->findById($userId);
-    $bankDetails = $walletModel->getBankDetails($userId);
+  // Initialize Necessary Helpers
+  $bankManager = $app->container()->get(BankManager::class);
 
-    // Load Banks
-    $bankList = $bankManager->loadBanks($userDetails['country']);
+  // Initialize Necessary Models
+  $walletModel = $app->container()->get(Wallet::class);
 
-    // Array to hold banks details in front end
-    $bankArray = [];
+  // Get combined sales stats
+  $userDetails = $userModel->findById($userId);
 
-    // Define link path
-    $linkPath = $isDevelopment ? "http://localhost/projects/demos/jobspot/register?ref=$userId" : "";
+  $bankDetails = $walletModel->getBankDetails($userId);
+  $bankList    = $bankManager->loadBanks($userDetails['country']);
+
+  // Array to hold banks details in front end
+  $bankArray = [];
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title><?= env('APP_NAME') ?> | Profile</title>
-    <!-- Head Section File -->
-    <?php include_once __DIR__ . '/includes/head.php'; ?>
+  <title><?= ucfirst($user['role']) ?> | Profile</title>
+  <?php include 'includes/head.php'; ?>
 </head>
-<body>
-    <div id="wrapper">
-        <!-- Include the components file which contains the header and sidebar -->
-        <?php include_once __DIR__ . '/includes/components.php'; ?>
+<body class="hold-transition sidebar-mini">
+  <div class="wrapper">
+    <!-- Navbar -->
+    <?php include 'includes/header.php'; ?>
+    <!-- /.navbar -->
 
-        <!-- main contents -->
-        <main id="site__main" class="2xl:ml-[--w-side]  xl:ml-[--w-side-sm] p-2.5 h-[calc(100vh-var(--m-top))] mt-[--m-top]">
-            <div class="max-w-3xl mx-auto">
-                <div class="box relative rounded-lg shadow-md">
-                    <div class="flex md:gap-8 gap-4 items-center md:p-8 p-6 md:pb-4">
-                        <div class="relative md:w-20 md:h-20 w-12 h-12 shrink-0"> 
-                            <label for="file" class="cursor-pointer">
-                                <img src='<?= $profile ?>' class='object-cover w-full h-full rounded-full user-profile' alt='Profile'/>
-                                <input type="file" class="file-select hidden" />
-                            </label>
-      
-                            <label for="file" class="md:p-1 p-0.5 rounded-full bg-slate-600 md:border-4 border-white absolute -bottom-2 -right-2 cursor-pointer dark:border-slate-700 file-click">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="md:w-4 md:h-4 w-3 h-3 fill-white">
-                                    <path d="M12 9a3.75 3.75 0 100 7.5A3.75 3.75 0 0012 9z" />
-                                    <path fill-rule="evenodd" d="M9.344 3.071a49.52 49.52 0 015.312 0c.967.052 1.83.585 2.332 1.39l.821 1.317c.24.383.645.643 1.11.71.386.054.77.113 1.152.177 1.432.239 2.429 1.493 2.429 2.909V18a3 3 0 01-3 3h-15a3 3 0 01-3-3V9.574c0-1.416.997-2.67 2.429-2.909.382-.064.766-.123 1.151-.178a1.56 1.56 0 001.11-.71l.822-1.315a2.942 2.942 0 012.332-1.39zM6.75 12.75a5.25 5.25 0 1110.5 0 5.25 5.25 0 01-10.5 0zm12-1.5a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" />
-                                </svg>            
-                            </label>
-                        </div>
-    
-                        <div class="flex-1">
-                            <h3 class="md:text-xl text-base font-semibold text-black dark:text-white">
-                                <?= $fullName ?>
-                            </h3>
-                            <p class="text-sm text-blue-600 mt-1 font-normal">
-                               <?= ucfirst($role) ?>
-                            </p>
-                        </div>
-    
-                        <button class="inline-flex items-center gap-1 py-1 pl-2.5 pr-3 rounded-full bg-slate-50 border-2 border-slate-100 dark:text-white dark:bg-slate-700" type="button" aria-haspopup="true" aria-expanded="false"> 
-                            <ion-icon name="person" class="text-base duration-500 group-aria-expanded:rotate-180 md hydrated" role="img" aria-label="chevron down outline"></ion-icon> 
-                           <span class="font-medium text-sm status-checker">Profile</span> 
-                        </button>
-                    </div>
-    
-                    <!-- nav tabs -->
-                    <div class="relative border-b" tabindex="-1" uk-slider="finite: true">
-                        <nav class="uk-slider-container overflow-hidden nav__underline px-6 p-0 border-transparent -mb-px">
-                            <ul class="uk-slider-items w-[calc(100%+10px)] !overflow-hidden" uk-switcher="connect: #setting_tab ; animation: uk-animation-slide-right-medium, uk-animation-slide-left-medium"> 
-                                <li class="w-auto pr-2.5"> <a href="#">About</a> </li>
-                                 <li class="w-auto pr-2.5"> <a href="#">Earnings</a> </li> 
-                                <li class="w-auto pr-2.5"> <a href="#">Security</a> </li>                         
-                            </ul>
-                        </nav>
-                                
-                        <a class="absolute -translate-y-1/2 top-1/2 left-0 flex items-center w-20 h-full p-2 py-1 justify-start bg-gradient-to-r from-white via-white dark:from-slate-800 dark:via-slate-800" href="#" uk-slider-item="previous"> <ion-icon name="chevron-back" class="text-2xl ml-1"></ion-icon> </a>
-                        <a class="absolute right-0 -translate-y-1/2 top-1/2 flex items-center w-20 h-full p-2 py-1 justify-end bg-gradient-to-l from-white via-white dark:from-slate-800 dark:via-slate-800" href="#" uk-slider-item="next">  <ion-icon name="chevron-forward" class="text-2xl mr-1"></ion-icon> </a>
-                    </div> 
-    
-                    <div id="setting_tab" class="uk-switcher md:py-12 md:px-20 p-6 overflow-hidden text-black text-sm"> 
-                        <!-- tab user basic info -->
-                        <div>
-                            <div>
-                                <div class="space-y-6">
-                                    <div class="md:flex items-center gap-10">
-                                        <label class="md:w-32 text-right">Fullname</label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <input type='text' value='<?= $fullName ?>' class='lg:w-1/2 w-full user-name' disabled>
-                                        </div>
-                                    </div>
-                                    <div class="md:flex items-center gap-10">
-                                        <label class="md:w-32 text-right">Email</label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <input type='email' value='<?= $email ?>' class='w-full user-email' disabled>
-                                        </div>
-                                    </div> 
-                                    <div class="md:flex items-center gap-10">
-                                        <label class="md:w-32 text-right">Contact</label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <input type='text' value='<?= $userDetails['contact'] ?>' class='w-full user-contact' disabled>
-                                        </div>
-                                    </div> 
-                                    <div class="md:flex items-center gap-10">
-                                        <label class="md:w-32 text-right">Country</label>
-                                        <div class="flex-1 max-md:mt-4">
-                                           <input type='text' value='<?= $userDetails['country'] ?>' class='w-full user-country' disabled>
-                                        </div>
-                                    </div> 
-                                    <div class="md:flex items-start gap-10">
-                                        <label class="md:w-32 text-right">Bio</label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <textarea class='w-full user-bio' data-type=""><?= $userDetails['bio'] ?></textarea>
-                                        </div>
-                                    </div> 
-                                     <div class="md:flex items-center gap-10">
-                                        <label class="md:w-32 text-right">Date</label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <input type='text' value='<?= $userDetails['created_at'] ?>' class='w-full' disabled>
-                                        </div>
-                                    </div> 
-                                    <?php if (in_array($role, ['Leader', 'leader'])): ?>
-                                       <div class="md:flex items-start gap-10">
-                                            <label class="md:w-32 text-right">Referral Link</label>
-                                            <div class="flex-1 max-md:mt-4 position-relative">
-                                                <input type='text' value='<?= $linkPath ?>' class='w-full link-text' disabled>
-                                                <button type="button" class="button lg:px-6 bg-secondery max-md:flex-1 btn-link copy-button">Copy Link</button>
-                                            </div>
-                                        </div> 
-                                       
-                                    <?php endif; ?>
-                                </div>
-                                <div class="flex items-center gap-4 mt-16 lg:pl-[10.5rem]">
-                                    <button type="button" class="button lg:px-6 bg-secondery max-md:flex-1">Cancel</button>
-                                    <button type="button" class="button lg:px-10 bg-primary text-white max-md:flex-1 btn-details">Save <span class="ripple-overlay"></span></button>
-                                </div>
-                            </div> 
-                        </div>
+    <!-- Main Sidebar Container -->
+    <?php include 'includes/sidebar.php'; ?>
+    <!-- / Main Sidebar Container -->
 
-                        <!---- tab earnings ----->
-                         <div>
-                            <div>
-                                <div class="space-y-6 max-w-lg mx-auto">
-                                    <div class="md:flex items-center gap-16 justify-between max-md:space-y-3">
-                                        <label class="md:w-40 text-right"> Currency </label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <input type='text' value='<?= $bankDetails['currency_code'] ?? 'NGN' ?>' class='w-full user-currency' disabled>
-                                        </div>
-                                    </div>
-                                    <div class="md:flex items-center gap-16 justify-between max-md:space-y-3">
-                                        <label class="md:w-40 text-right"> Account Number </label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <input type='text' value='<?= $bankDetails['account_number'] ?? 0 ?>' class='w-full user-account' style='color: white;'>
-                                        </div>
-                                    </div>
-                                    <div class="md:flex items-center gap-16 justify-between">
-                                        <label class="md:w-40 text-right"> Bank Name </label>
-                                        <div class="flex-1 max-md:mt-4">
-                                            <select class="form-control user-bank col-12" name="bank">
-                                                <option value="">Select bank</option>
-
-                                                <?php if ($bankList['message'] === 'Banks fetched successfully'): ?>
-                                                    <?php if (!empty($bankList['data'])): ?>
-                                                        <?php foreach ($bankList['data'] as $bank): ?>
-                                                            <?php
-                                                                $bankName = $bank['name']; 
-                                                                $bankCode = $bank['code']; 
-                                                                // Add to UI array
-                                                                $bankInfo = [
-                                                                    'name' => $bankName,
-                                                                    'code' => $bankCode
-                                                                ];
-                                                                //Update array
-                                                                array_push($bankArray, $bankInfo);
-                                                            ?>
-
-                                                            <option value='<?= $bankName ?>'><?= $bankName ?></option>
-
-                                                        <?php endforeach; ?>
-                                                    
-                                                    <?php else: ?>
-                                                        <option value="">No banks available</option>
-
-                                                    <?php endif; ?>
-
-                                                <?php else: ?>
-                                                    <option value="">Error loading banks</option>
-                                                <?php endif; ?>
-
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center justify-center gap-4 mt-16">
-                                    <button type="button" class="button lg:px-6 bg-secondery max-md:flex-1">Cancel</button>
-                                    <button type="button" class="button lg:px-10 bg-primary text-white max-md:flex-1 btn-bank"> Save</button>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- tab password-->
-                        <div>
-                            <div>
-                                <div class="space-y-6 max-w-lg mx-auto">
-                                    <div class="md:flex items-center gap-16 justify-between max-md:space-y-3">
-                                        <label class="md:w-40 text-right">Current password</label>
-                                        <div class="flex-1 max-md:mt-4 position-relative password-section">
-                                            <input type="password" placeholder="Enter current password" class="w-full form-password">
-                                            <i class="fa fa-eye btn-auth-icon"></i>
-                                        </div>
-                                    </div>
-                                    <div class="md:flex items-center gap-16 justify-between max-md:space-y-3">
-                                        <label class="md:w-40 text-right">New password</label>
-                                        <div class="flex-1 max-md:mt-4 position-relative new-password-section">
-                                            <input type="password" placeholder="Enter new password" class="w-full form-password-new">
-                                            <i class="fa fa-eye btn-auth-icon"></i>
-                                        </div>
-                                    </div>
-                                    <hr class="border-gray-100 dark:border-gray-700">
-                                </div>
-                                <div class="flex items-center justify-center gap-4 mt-16">
-                                    <button type="button" class="button lg:px-6 bg-secondery max-md:flex-1">Cancel</button>
-                                    <button type="button" class="button lg:px-10 bg-primary text-white max-md:flex-1 btn-password">Save</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    <!-- Content Wrapper. Contains page content -->
+    <div class="content-wrapper">
+      <!-- Content Header (Page header) -->
+      <section class="content-header">
+        <div class="container-fluid">
+          <div class="row mb-2">
+            <div class="col-sm-6">
+              <h1><b>Profile</b></h1>
             </div>
-        </main>
+            <div class="col-sm-6">
+              <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href=".">Home</a></li>
+                <li class="breadcrumb-item active">Profile</li>
+              </ol>
+            </div>
+          </div>
+        </div><!-- /.container-fluid -->
+      </section>
+
+      <!-- Main content -->
+      <section class="content content-view">
+        <div class="container-fluid">
+          <div class="row h-500">
+            <div class="col-md-3">
+
+              <!-- Profile Image -->
+              <div class="card card-primary card-outline">
+                <div class="card-body box-profile">
+                  <div class="text-center">
+                    <img src='<?= $profile ?>' class='profile-user-img img-fluid img-circle wmg-100 hmg-100' alt='Admin Image'>
+                  </div>
+
+                  <h3 class="profile-username text-center">
+                    <a href='#' class='d-block overflow-none nowrap ellipsis color-primary'><?= $fullname ?? 'Admin' ?></a>
+                  </h3>
+                  <p class="text-muted text-center">Admin</p>
+                  <a href="#" class="btn btn-primary btn-block bg-transparent color-primary border-primary file-click"><b>Update Profile</b></a>
+                  <input type="file" class="form-control form-file" hidden>
+                </div>
+                <!-- /.card-body -->
+              </div>
+              <!-- /.card -->
+            </div>
+            <!-- /.col -->
+            <div class="col-md-9">
+              <div class="card">
+                <div class="card-header p-2">
+                  <ul class="nav nav-pills">
+                    <li class="nav-item"><a class="nav-link active bg-transparent color-primary border-primary mgr-5" href="#details" data-toggle="tab"><b>Details</b></a></li>
+                    <li class="nav-item"><a class="nav-link active bg-transparent color-primary border-primary mgr-5" href="#bank" data-toggle="tab"><b>Earnings</b></a></li>
+                    <li class="nav-item"><a class="nav-link bg-transparent color-primary border-primary" href="#security" data-toggle="tab"><b>Security</b></a></li>
+                  </ul>
+                </div><!-- /.card-header -->
+                <div class="card-body">
+                  <div class="tab-content">
+                    <div class="tab-pane" id="details" style="display: block;">
+                      <form class="form-horizontal">
+                        <div class="form-group row">
+                          <label for="name" class="col-sm-2 col-form-label">Name</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control" name="name" value='<?= $fullname ?>' disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="email" class="col-sm-2 col-form-label">Email</label>
+                          <div class="col-sm-10">
+                            <input type="email" class="form-control" name="email" value='<?= $email ?>' disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="contact" class="col-sm-2 col-form-label">Contact</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control" name="contact" value='<?= $userDetails['contact'] ?>' disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="country" class="col-sm-2 col-form-label">Country</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control" name="country" value='<?= $userDetails['country'] ?>' disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="role" class="col-sm-2 col-form-label">Role</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control" name="role" value='<?= $userDetails['user_role'] ?>' disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="status" class="col-sm-2 col-form-label">Status</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control" name="status" value='<?= $userDetails['user_status'] ?>' disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="date" class="col-sm-2 col-form-label">Registered</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control" name="date" value='<?= $userDetails['created_at'] ?>' disabled>
+                          </div>
+                        </div>
+                        <!--
+                        <div class="form-group row">
+                          <div class="offset-sm-2 col-sm-10">
+                            <button type="submit" class="btn btn-success btn-details" disabled>Update</button>
+                          </div>
+                        </div>
+                        -->
+                      </form>
+                    </div>
+                    <!-- /.tab-pane -->
+                    <!-- Bank section -->
+                    <div class="tab-pane" id="bank">
+                      <form class="form-horizontal">
+                        <div class="form-group row">
+                          <label for="facebook" class="col-sm-2 col-form-label">Currency</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control form-currency" name="currency" value="<?= $bankDetails['currency_code'] ?? 'NGN' ?>" placeholder="Currency" disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="facebook" class="col-sm-2 col-form-label">Bank Name</label>
+                          <div class="col-sm-10">
+                            <select class="form-control form-bank" name="bank">
+                              <option value="">Select bank</option>
+                              <?php if ($bankList['message'] === 'Banks fetched successfully'): ?>
+                                <?php if (!empty($bankList['data'])): ?>
+                                  <?php foreach ($bankList['data'] as $bank): ?>
+                                    <?php
+                                      $bankName = $bank['name']; 
+                                      $bankCode = $bank['code']; 
+                                      // Add to UI array
+                                      $bankInfo = [
+                                        'name' => $bankName,
+                                        'code' => $bankCode
+                                      ];
+                                      //Update array
+                                      array_push($bankArray, $bankInfo);
+                                    ?>
+
+                                    <option value='<?= $bankName ?>'><?= $bankName ?></option>
+
+                                    <?php endforeach; ?>
+                                  
+                                  <?php else: ?>
+                                  <option value="">No banks available</option>
+
+                                <?php endif; ?>
+
+                              <?php else: ?>
+                                <option value="">Error loading banks</option>
+                              <?php endif; ?>
+
+                            </select>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="facebook" class="col-sm-2 col-form-label">Account Number</label>
+                          <div class="col-sm-10">
+                            <input type='number' class='form-control form-account' name='account_number' value='<?= $bankDetails['account_number'] ?? 0 ?>' placeholder='Account Number'>
+                          </div>
+                        </div>
+                        <div class="form-group row" style='display: none;'>
+                          <label for="facebook" class="col-sm-2 col-form-label">Unique Code</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control form-code" name="unique_code" value="None" placeholder="Unique Code" disabled>
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <div class="offset-sm-2 col-sm-10">
+                            <button class='btn btn-success btn-bank' type='button'>
+                              <?= in_array($bankDetails['bank_name'] ?? 'None', ['None', NULL, 'Null', '']) ? 'Add' : 'Update' ?>
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                    <!-- Security section -->
+                    <div class="tab-pane" id="security">
+                      <form class="form-horizontal">
+                        <div class="form-group row">
+                          <label for="facebook" class="col-sm-2 col-form-label">Current Password</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control form-password form-security" data-type="all" name="current_password" placeholder="Current password">
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <label for="facebook" class="col-sm-2 col-form-label">New Password</label>
+                          <div class="col-sm-10">
+                            <input type="text" class="form-control form-repassword form-security" data-type="all" name="new_password" placeholder="New password">
+                          </div>
+                        </div>
+                        <div class="form-group row">
+                          <div class="offset-sm-2 col-sm-10">
+                            <button type="button" class="btn btn-success btn-password">Update</button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                  <!-- /.tab-content -->
+                </div><!-- /.card-body -->
+              </div>
+              <!-- /.card -->
+            </div>
+            <!-- /.col -->
+          </div>
+          <!-- /.row -->
+        </div><!-- /.container-fluid -->
+      </section>
+      <!-- /.content -->
     </div>
+    <!-- /.content-wrapper -->
+  </div>
 
-    <!-- Notification Bell Icon -->
-    <div class="btn btn-lg-square notification-bell"></div>
-    
-    <!-- Footer Section File -->
-    <?php include_once __DIR__ . '/includes/footer.php'; ?>
+  <!-- Notification Bell Icon -->
+  <div class="btn btn-lg-square notification-bell"></div>
 
-    <?php
-        // Convert PHP array to JSON
-        $jsonData = json_encode($bankArray);
-        // Echo JSON data
-        echo '<script>';
-        echo "const jsonData = $jsonData;";
-        echo '</script>';
-    ?>
+  <!-- Footer section -->
+  <?php include 'includes/footer.php'; ?>
 
-    <!-- Custom JavaScript -->
-    <script type="module" src="<?php echo $cacheManager->parse('assets/js/profile.js'); ?>"></script>
+  <?php
+    // Convert PHP array to JSON
+    $jsonData = json_encode($bankArray);
+    // Echo JSON data
+    echo '<script>';
+    echo "const jsonData = $jsonData;";
+    echo '</script>';
+  ?>
 
+  <!-- Custom Scripts -->
+  <script src="<?php echo $cacheManager->parse('./js/profile.js'); ?>" type='module'></script>
+  <script src="<?php echo $cacheManager->parse('./js/bank.js'); ?>" type='module'></script>
+  <script src="<?php echo $cacheManager->parse('./js/security.js'); ?>" type='module'></script>
 </body>
 </html>

@@ -51,7 +51,7 @@ import { validateInput } from "./utils/index.js";
           payload,
         );
 
-        if (result.status === 200) {
+        if (result.isSuccessful()) {
           displayMessage(
             result.message,
             result.message === "Mail subscribed successfully"
@@ -63,9 +63,8 @@ import { validateInput } from "./utils/index.js";
           displayMessage(result.message);
           manageButton("Subscribe", false);
         }
-      } catch (err) {
-        console.log("Network error: ", err);
-        displayMessage("Network error occured", "warning");
+      } catch (response) {
+        displayMessage(`Network error occured: ${response.message}`, "warning");
         manageButton("Subscribe", false);
       }
     }

@@ -10,10 +10,6 @@ import { validateInput } from "./utils/index.js";
 // Import UI Alerts
 // ----------------------------------------------------
 import { displayMessage } from "./ui/index.js";
-// ----------------------------------------------------
-// Import Redirect
-// ----------------------------------------------------
-import { redirect } from "./modules/index.js";
 
 (function ($) {
   ("use strict");
@@ -57,21 +53,20 @@ import { redirect } from "./modules/index.js";
         );
 
         if (
-          result.status === 200 &&
+          result.isSuccessful() &&
           result.message === "Role switched successfully"
         ) {
-          displayMessage(`${result.message}`, "success");
+          displayMessage(result.message, "success");
           manageButton("Redirecting...", true);
-          //Redirect to dashboard
-          setTimeout(() => {
-            redirect(result.data.path);
-          }, 2000);
+
+          // Do something else here
+
         } else {
-          displayMessage(`${result.message}`, "info");
+          displayMessage(result.message, "info");
           manageButton("Change Membership", false);
         }
-      } catch (err) {
-        displayMessage("Network error occured", "warning");
+      } catch (response) {
+        displayMessage(response.message, "warning");
         manageButton("Change Membership", false);
       }
     }

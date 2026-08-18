@@ -73,7 +73,10 @@ import PushClient from "../../../assets/js/push/PushClient.js";
       try {
         const result = await makeRequest(`/user/login`, "POST", payload);
 
-        if (result.status === 200 && result.message === "Login successful") {
+        if (
+          result.isSuccessful() &&
+          result.message === "Login successful"
+        ) {
           manageButton("Redirecting...");
           // Sync push notification subscription
           await PushClient.sync(true);
@@ -102,8 +105,8 @@ import PushClient from "../../../assets/js/push/PushClient.js";
             }, 7000);
           }
         }
-      } catch (err) {
-        displayMessage("Network error occured", "warning");
+      } catch (response) {
+        displayMessage(response.message, "warning");
         manageButton("Sign In", false);
       }
     }

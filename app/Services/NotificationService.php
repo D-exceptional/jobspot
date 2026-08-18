@@ -1,23 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
-use App\Http\Response;
+use App\Core\Result;
 use App\Models\Notification;
 
 class NotificationService
 {
-    protected Response $response;
-    protected Notification $notificationModel;
-
     public function __construct(
-        Response $response, 
-        Notification $notificationModel
-    )
-    {
-        $this->response          = $response;
-        $this->notificationModel = $notificationModel;
-    }
+        protected Result $result,
+        protected Notification $notificationModel
+    ) {}
 
     // =========================================
     // CREATE NOTIFICATION
@@ -26,24 +21,24 @@ class NotificationService
         string $details,
         string $type,
         int $receiver
-    ): array {
+    ): Result {
 
         $created = $this->notificationModel->create($details, $type, $receiver);
         if ($created === false) {
-            return $this->response->fail('Failed to create notification', 500);
+            return $this->result->error('Failed to create notification', 500);
         }
 
-        return $this->response->success('Notification created', 201);
+        return $this->result->success('Notification created', 201);
     }
 
     // =========================================
     // COUNT ALL NOTIFICATIONS
     // =========================================
-    public function countAll(): array
+    public function countAll(): Result
     {
         $count = $this->notificationModel->countAll();
 
-        return $this->response->success('All notifications counted', ['count' => $count]);
+        return $this->result->success('All notifications counted', ['count' => $count]);
     }
 
     // =========================================
@@ -51,11 +46,11 @@ class NotificationService
     // =========================================
     public function countAllById(
         int $userId
-    ): array {
+    ): Result {
 
         $count = $this->notificationModel->countAllById($userId);
 
-        return $this->response->success('All notifications counted', ['count' => $count]);
+        return $this->result->success('All notifications counted', ['count' => $count]);
     }
 
     // =========================================
@@ -63,11 +58,11 @@ class NotificationService
     // =========================================
     public function countUnreadById(
         int $userId
-    ): array {
+    ): Result {
 
         $count = $this->notificationModel->countUnreadById($userId);
 
-        return $this->response->success('Unread notifications counted', ['count' => $count]);
+        return $this->result->success('Unread notifications counted', ['count' => $count]);
     }
 
     // =========================================
@@ -77,14 +72,14 @@ class NotificationService
         int $userId, 
         int $limit, 
         int $offset
-    ): array {
+    ): Result {
 
         $notifications = $this->notificationModel->getUnreadById($userId, $limit, $offset);
         if ($notifications === false) {
-           return $this->response->fail('Failed to fetch notifications', 400);
+           return $this->result->error('Failed to fetch notifications', 400);
         }
 
-        return $this->response->success('Unread notifications fetched', ['notifications' => $notifications]);
+        return $this->result->success('Unread notifications fetched', ['notifications' => $notifications]);
     }
 
     // =========================================
@@ -94,14 +89,14 @@ class NotificationService
         int $userId, 
         int $limit, 
         int $offset
-    ): array {
+    ): Result {
 
         $notifications = $this->notificationModel->getAllById($userId, $limit, $offset);
         if ($notifications === false) {
-           return $this->response->fail('Failed to fetch notifications', 400);
+           return $this->result->error('Failed to fetch notifications', 400);
         }
 
-        return $this->response->success('Notifications fetched', $notifications);
+        return $this->result->success('Notifications fetched', ['notifications' => $notifications]);
     }
 
     // =========================================
@@ -109,13 +104,13 @@ class NotificationService
     // =========================================
     public function markAsRead(
         int $userId
-    ): array {
-        
+    ): Result {
+
         $marked = $this->notificationModel->markAsRead($userId);
         if ($marked === false) {
-            return $this->response->fail('Failed to mark as read', 500);
+            return $this->result->error('Failed to mark as read', 500);
         }
         
-        return $this->response->success('Notification marked as read');
+        return $this->result->success('Notification marked as read');
     }
 }

@@ -1,4 +1,7 @@
 <?php 
+
+    declare(strict_types=1);
+    
     // Import Config File 
     require 'includes/config.php';
 ?> 

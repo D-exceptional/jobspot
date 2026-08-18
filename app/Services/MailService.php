@@ -1,53 +1,41 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;  
 use PHPMailer\PHPMailer\SMTP;
 
-use App\Http\Response;
+use App\Core\Result;
 use App\Support\TextManager;
-use App\Queue\Queue;
-use App\Jobs\BulkMailJob;
+use App\Events\Mail\MailSent;
+use App\Events\EventDispatcher;
 use App\Models\Mail;
-use App\Models\Notification;
 
 class MailService
 {
-    protected Response $response;
-    protected TextManager $textProcessor;
-    protected Queue $queueManager;
-    protected Mail $mailModel;
-    protected Notification $notificationModel;
     private array $smtpConfig = [];
     private string $baseUrl;
 
     public function __construct(
-        Response $response,
-        TextManager $textProcessor,
-        Queue $queueManager,
-        Mail $mailModel,
-        Notification $notificationModel
-    )
-    {
-        $this->response          = $response;
-        $this->textProcessor     = $textProcessor;
-        $this->queueManager      = $queueManager;
-        $this->mailModel         = $mailModel;
-        $this->notificationModel = $notificationModel;
-
+        protected Result $result,
+        protected TextManager $textProcessor,
+        protected EventDispatcher $eventDispatcher,
+        protected Mail $mailModel,
+    ) {
         $this->smtpConfig = [
-            'host'      => $_ENV['MAIL_HOST'],
-            'username'  => $_ENV['MAIL_USERNAME'],
-            'password'  => $_ENV['MAIL_PASSWORD'],
-            'fromEmail' => $_ENV['MAIL_ADDRESS'],
-            'fromName'  => $_ENV['MAIL_SENDER'],
-            'port'      => $_ENV['MAIL_PORT'],
-            'secure'    => $_ENV['MAIL_SECURE']
+            'host'      => env('MAIL_HOST'),
+            'username'  => env('MAIL_USERNAME'),
+            'password'  => env('MAIL_PASSWORD'),
+            'fromEmail' => env('MAIL_ADDRESS'),
+            'fromName'  => env('MAIL_SENDER'),
+            'port'      => env('MAIL_PORT'),
+            'secure'    => env('MAIL_SECURE')
         ];
 
-        $this->baseUrl = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']) ? 'http://localhost/projects/demos/jobspot' : '';
+        $this->baseUrl = config('app.base_path', '/projects/showcase/jobspot'); 
     }
 
     // =========================================
@@ -55,12 +43,12 @@ class MailService
     // =========================================
     public function countInbox(
         string $email
-    ): array {
+    ): Result {
 
         $count = $this->mailModel->countInbox($email);
-        if ($count === null) return $this->response->fail('Failed to get count', 500);
+        if ($count === null) return $this->result->error('Failed to get count', 500);
 
-        return $this->response->success('Inbox counted', ['count' => $count]);
+        return $this->result->success('Inbox counted', ['count' => $count]);
     }
 
     // =========================================
@@ -68,12 +56,12 @@ class MailService
     // =========================================
     public function countOutbox(
         string $name
-    ): array {
+    ): Result {
 
         $count = $this->mailModel->countOutbox($name);
-        if ($count === null) return $this->response->fail('Failed to get count', 500);
+        if ($count === null) return $this->result->error('Failed to get count', 500);
 
-        return $this->response->success('Outbox counted', ['count' => $count]);
+        return $this->result->success('Outbox counted', ['count' => $count]);
     }
 
     // =========================================
@@ -82,12 +70,12 @@ class MailService
     public function getInbox(
         string $email, 
         int $page
-    ): array {
+    ): Result {
 
         $inbox = $this->mailModel->getInbox($email, $page);
         // if (count($inbox['mails']) === 0) return $this->response->fail('No inbox to fetch', 200);
 
-        return $this->response->success('Inbox fetched', $inbox);
+        return $this->result->success('Inbox fetched', $inbox);
     }
 
     // =========================================
@@ -96,12 +84,12 @@ class MailService
     public function getOutbox(
         string $name, 
         int $page
-    ): array {
+    ): Result {
 
         $outbox = $this->mailModel->getOutbox($name, $page);
         // if (count($outbox['mails']) === 0) return $this->response->fail('No outbox to fetch', 200);
 
-        return $this->response->success('Outbox fetched', $outbox);
+        return $this->result->success('Outbox fetched', $outbox);
     }
 
     // =========================================
@@ -109,12 +97,12 @@ class MailService
     // =========================================
     public function getMail(
         int $id
-    ): array {
+    ): Result {
 
         $mail = $this->mailModel->getMail($id);
-        if ($mail === false) return $this->response->fail('Failed to fetch mail', 500);
+        if ($mail === false) return $this->result->error('Failed to fetch mail', 500);
 
-        return $this->response->success('Mail fetched', ['mail' => $mail]);
+        return $this->result->success('Mail fetched', ['mail' => $mail]);
     }
 
     // =========================================
@@ -122,12 +110,12 @@ class MailService
     // =========================================
     public function deleteMail(
         int $id
-    ): array { 
+    ): Result { 
 
         $deleted = $this->mailModel->deleteMail($id);
-        if ($deleted === false) return $this->response->fail('Failed to delete mail', 500);
+        if ($deleted === false) return $this->result->error('Failed to delete mail', 500);
         
-        return $this->response->success('Mail deleted successfully');
+        return $this->result->success('Mail deleted successfully');
     }
 
     // =========================================
@@ -135,21 +123,21 @@ class MailService
     // =========================================
     public function subscribeMail(
         string $email
-    ): array {  
+    ): Result {  
 
         $check = $this->mailModel->checkMail($email);
         if ($check === false) {
            $subscribed = $this->mailModel->subscribeMail($email);
 
            if ($subscribed === false) {
-             return $this->response->fail('Failed to subscribe mail', 500);
+             return $this->result->error('Failed to subscribe mail', 500);
            }
            else {
-            return $this->response->success('Mail subscribed successfully');
+            return $this->result->success('Mail subscribed successfully');
            }
         }
         else {
-            return $this->response->success('Mail already subscribed');
+            return $this->result->success('Mail already subscribed');
         }
     }
 
@@ -163,8 +151,16 @@ class MailService
         string $sender,
         bool $hasAttachment = false, 
         array $file = []
-    )
-    {
+    ): mixed {
+
+        if (empty($subject) || empty($message) || empty($sender)) {
+            return $this->result->error('Some fields are empty. Check all entries and try again.', 400);
+        }
+
+        if (empty($recipients)) {
+            return $this->result->error('No recipients specified for this process.', 400);
+        }
+
         return $this->processBulkMail($recipients, $subject, $message, $sender, $hasAttachment, $file);
     }
 
@@ -178,15 +174,11 @@ class MailService
         string $sender,
         bool $hasAttachment = false, 
         array $file = []
-    ): array {
-
-        if (empty($recipients) || empty($subject) || empty($message) || empty($sender)) {
-            return $this->response->fail('All fields must be filled up');
-        }
+    ): Result {
 
         $type     = $hasAttachment ? 'Multimedia' : 'Text';
-        $filename = 'None';
-        $file_ext = 'None';
+        $filename = null;
+        $file_ext = null;
         $filePath = null;
 
         // Handle file upload if exists
@@ -200,17 +192,19 @@ class MailService
 
             $allowed_exts = ["jpeg", "png", "jpg", "pdf", "mp3", "mp4", "docx"];
             if (!in_array($file_ext, $allowed_exts)) {
-                return $this->response->fail('Invalid file type. Allowed: .jpg, .jpeg, .png, .pdf, .mp3, .mp4, .docx');
+
+                return $this->result->error('Invalid file type. Allowed: .jpg, .jpeg, .png, .pdf, .mp3, .mp4, .docx', 400);
             }
 
             $filePath = $targetDir . $filename;
             if (!move_uploaded_file($tmp_name, $filePath)) {
-                return $this->response->fail('Failed to upload attachment');
+
+                return $this->result->error('Failed to upload attachment', 500); 
             }
         }
 
         // Prepare messages
-        $mailArray = [];
+        $mailRecipients = [];
 
         foreach ($recipients as $receiver) {
             $fullname    = $receiver['name'] ?? 'User';
@@ -220,39 +214,34 @@ class MailService
             
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) continue;
 
-            $mailArray[] = [
-                "mail_type"     => $type,
-                "mail_subject"  => $subject,
-                "mail_sender"   => $sender,
-                "mail_receiver" => $email,
-                "mail_message"  => $this->textProcessor->formatMailMessage(
-                    "<b style='font-size: 20px;'>Dear {$fullname},</b><br><hr style='opacity:0;'>" . $message
-                ),
+            $fullMessage = "
+                <b style='font-size: 20px;'>Dear {$fullname}, </b>
+                <br>
+                <hr style='opacity:0;'>
+                {$message}
+            ";
+
+            $mailRecipients[] = [
+                "mail_type"      => $type,
+                "mail_subject"   => $subject,
+                "mail_sender"    => $sender,
+                "mail_receiver"  => $email,
+                "mail_message"   => $this->textProcessor->formatMailMessage($fullMessage),
                 "mail_filename"  => $filename,
                 "mail_extension" => $file_ext,
                 "userId"         => $recipientId,
-                "member"         => $member
+                "member"         => $member,
             ];
         }
 
-        if (empty($mailArray)) {
-            return $this->response->fail('No valid email recipients found');
-        }
-
-        // Bulk email job dispatch
-        $this->queueManager->dispatch(
-            BulkMailJob::class,
-            [
-                $mailArray,
-                $hasAttachment,
-                $type
-            ],
-            'broadcast',
-            0,
-            3,
-            120 // 2 minutes in seconds. You can increase or reduce the time
+        $this->eventDispatcher->dispatch(
+            new MailSent(
+                recipients: $mailRecipients,
+                hasAttachment: $hasAttachment,
+                type: $type,
+            )
         );
 
-        return $this->response->success('Message queued successfully');
+        return $this->result->success('Message queued successfully');
     }
 }

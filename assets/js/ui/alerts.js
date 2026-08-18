@@ -1,7 +1,7 @@
 // -------------------------------------------------
 // Display Messages
 // -------------------------------------------------
-export function displayMessage(message, type = "info", fullscreen = false) {
+export function displayMessage(message = 'System Info', type = "info", fullscreen = false) {
   if (fullscreen) {
     Swal.fire({
       title: message,

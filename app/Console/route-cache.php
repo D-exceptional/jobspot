@@ -40,7 +40,10 @@ $router = $app->container()->get(Router::class);
 |--------------------------------------------------------------------------
 */
 
-$routeCollections = config('router.collections', ['web', 'api']);
+$routeCollections = config(
+    'router.collections',
+    ['api', 'web']
+);
 
 $totalCollections = 0;
 
@@ -53,43 +56,73 @@ foreach ($routeCollections as $collection) {
         echo "Skipping missing route file: {$collection}.php\n";
 
         continue;
-
     }
+
+    $router->setCollection($collection);
 
     require $file;
 
     $totalCollections++;
-
 }
 
 /*
 |--------------------------------------------------------------------------
-| Export Routes
+| Reset Active Collection Tracker
 |--------------------------------------------------------------------------
 */
 
-$routes = $router->getRoutes();
+$router->resetCollection();
+
+
+/*
+|--------------------------------------------------------------------------
+| Convert Route Objects To Cacheable Arrays
+|--------------------------------------------------------------------------
+*/
+
+$cacheRoutes = $router->toCacheArray();
+
+/*
+|--------------------------------------------------------------------------
+| Cache Location
+|--------------------------------------------------------------------------
+*/
 
 $cacheDirectory = BASE_PATH . '/storage/cache/route';
 
 $cacheFile = $cacheDirectory . '/routes.php';
 
+/*
+|--------------------------------------------------------------------------
+| Create Cache Directory
+|--------------------------------------------------------------------------
+*/
+
 if (!is_dir($cacheDirectory)) {
 
-    mkdir($cacheDirectory, 0777, true);
-
+    mkdir(
+        $cacheDirectory,
+        0777,
+        true
+    );
 }
 
+/*
+|--------------------------------------------------------------------------
+| Write Route Cache
+|--------------------------------------------------------------------------
+*/
+
+$cacheContents =
+    "<?php\n\n" .
+    "return " .
+    var_export($cacheRoutes, true) .
+    ";\n";
+
 file_put_contents(
-
     $cacheFile,
-
-    "<?php\n\nreturn " .
-
-    var_export($routes, true) .
-
-    ";\n"
-
+    $cacheContents,
+    LOCK_EX
 );
 
 /*
@@ -100,23 +133,34 @@ file_put_contents(
 
 $totalRoutes = 0;
 
-foreach ($routes as $collection => $routeSet) {
+foreach ($cacheRoutes as $collection => $routeSet) {
 
     $static = 0;
     $dynamic = 0;
 
+    /*
+    |--------------------------------------------------------------------------
+    | Static Count
+    |--------------------------------------------------------------------------
+    */
+
     foreach ($routeSet['static'] ?? [] as $methodRoutes) {
+
         $static += count($methodRoutes);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dynamic Count
+    |--------------------------------------------------------------------------
+    */
 
     foreach ($routeSet['dynamic'] ?? [] as $methodRoutes) {
 
         foreach ($methodRoutes as $group) {
 
             $dynamic += count($group);
-
         }
-
     }
 
     $count = $static + $dynamic;
@@ -128,8 +172,13 @@ foreach ($routes as $collection => $routeSet) {
         strtoupper($collection),
         $count
     );
-
 }
+
+/*
+|--------------------------------------------------------------------------
+| Summary
+|--------------------------------------------------------------------------
+*/
 
 echo "----------------------------------------\n";
 

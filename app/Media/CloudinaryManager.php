@@ -1,33 +1,44 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Media;
 
 use Cloudinary\Cloudinary;
+
 use Exception;
 
 class CloudinaryManager
 {
-    protected Cloudinary $cloudinary;
     protected string $logFile;
     protected string $pemFile;
-    protected bool $isLocal;
 
-    public function __construct()
-    {
+    public function __construct(
+        protected Cloudinary $cloudinary
+    ) {
         $this->cloudinary = new Cloudinary(config('cloudinary'));
-        $this->isLocal    = in_array($_SERVER['SERVER_NAME'] ?? 'localhost', ['localhost', '127.0.0.1']) || PHP_SAPI === 'cli';
-        $this->logFile    = dirname(__DIR__, 2) . '/storage/logs/media-manager.log';
+        
+        $this->initialize();
+    }
+
+    // =========================================
+    // INITIALIZE CLOUDINARY SETUP
+    // =========================================
+    protected function initialize(): void 
+    {
+        $this->logFile = config('app.base_path') . '/storage/logs/media-manager.log';
 
         if (!file_exists(dirname($this->logFile))) {
             mkdir(dirname($this->logFile), 0777, true);
         }
 
-        $this->pemFile = $this->isLocal ? "C:/wamp64/www/projects/demos/jpbspot/storage/cacert.pem" : dirname(__DIR__, 2) . "/storage/cacert.pem";
+        $this->pemFile = config('app.base_path') . "/storage/cacert.pem";
         
         if (!file_exists($this->pemFile)) {
             $this->log("PEM file not found at {$this->pemFile}");
         }
     }
+
 
     // =========================================
     // LOG CLOUDINARY ERRORS

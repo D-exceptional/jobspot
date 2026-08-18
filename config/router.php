@@ -17,9 +17,9 @@ return [
 
     'collections' => [
 
-        'web',
         'api',
-        //'admin',
+        
+        'web',
 
     ],
 

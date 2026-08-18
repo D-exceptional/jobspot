@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'host'      => env('MAIL_HOST', 'smtp.example.com'),
     'username'  => env('MAIL_USERNAME', ''),

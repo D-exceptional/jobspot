@@ -38,22 +38,22 @@ import {
   // ----- Fetch Blogs ----- //
   async function fetchBlogs(payload) {
     try {
-      const result = await makeRequest(
-        `/blog/list/status`,
-        "GET",
-        payload,
-      );
+      const result = await makeRequest(`/blog/list/status`, "GET", payload);
 
-      if (result.data && result.data !== null && result.data.blogs.length > 0) {
+      if (
+        result.isSuccessful() &&
+        result.data &&
+        result.data !== null
+        && result.data.blogs.length > 0
+      ) {
         displayBlogs(result.data.blogs);
       } else {
         displayMessage("No more blogs found", "info");
         $(".btn-load").hide();
       }
-    } catch (err) {
-      displayMessage(`Network error occurred: ${err}`, "error");
-    }
-    finally {
+    } catch (response) {
+      displayMessage(response.message, "warning");
+    } finally {
       manageButton("Load More", false);
     }
   }

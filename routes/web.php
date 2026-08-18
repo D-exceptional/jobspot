@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // Import controllers
 use App\Http\Controllers\{
     HomeController,
@@ -8,38 +10,26 @@ use App\Http\Controllers\{
     PostController,
 };
 
-$router->web(function ($router) {
 
-    $router->get('/', [
-        HomeController::class,
-        'index'
-    ]);
+$router->get('/', [
+    HomeController::class,
+    'index'
+], [], 'home');
 
-});
 
-$router->web(function ($router) {
+$router->get('/u/{username}', [
+    ProfileController::class,
+    'show'
+], [], 'profile.show');
 
-    $router->get('/u/{username}', [
-        ProfileController::class,
-        'show'
-    ]);
 
-});
+$router->get('/jobs/{slug}', [
+    JobController::class,
+    'show'
+], [], 'jobs.show');
 
-$router->web(function ($router) {
 
-    $router->get('/jobs/{slug}', [
-        JobController::class,
-        'show'
-    ]);
-    
-});
-
-$router->web(function ($router) {
-
-    $router->get('/post/{id}', [
-        PostController::class,
-        'show'
-    ]);
-
-});
+$router->get('/post/{id}', [
+    PostController::class,
+    'show'
+], [], 'posts.show');

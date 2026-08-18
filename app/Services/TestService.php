@@ -1,37 +1,36 @@
 <?php
+
+declare(strict_types=1);
+
 namespace App\Services;
 
 use Predis\Client;
+
+use App\Core\Result;
 use App\Core\Redis;
-use App\Http\Response;
 
 class TestService
 {
-    protected Response $response;
-    protected Client $redisClient;
-    protected Redis $redisManager;
-
     public function __construct(
-        Response $response, 
-        Redis $redisManager
-    )
-    {
-        $this->response     = $response;
-        $this->redisManager = $redisManager;
-        $this->redisClient  = $this->redisManager->cache();
+        protected Result $result,
+        protected Client $redisClient,
+        protected Redis $redisManager
+    ) {
+        $this->redisClient = $this->redisManager->cache();
     }
 
     // =========================================
     // CHECK API WORKING STATUS
     // =========================================
-    public function ping() {
-        return $this->response->success('API connected successfully!');
+    public function ping(): Result 
+    {
+        return $this->result->success('API connected successfully!');
     }
 
     // =========================================
     // TEST REDIS CONNECTION
     // =========================================
-    public function beep(): ?array
+    public function redis(): Result
     {
         try {
 
@@ -40,7 +39,7 @@ class TestService
             $value = $this->redisClient->get('test:key');
             $ttl   = $this->redisClient->ttl('test:key');
 
-            return $this->response->success(
+            return $this->result->success(
                 'Redis connection successful',
                 [
                     'ping' => $ping,
@@ -48,9 +47,50 @@ class TestService
                     'ttl' => $ttl
                 ]
             );
+
         } catch (\Throwable $e) {
-            return $this->response->fail(
+            
+            return $this->result->error(
                 'Redis connection failed',
+                500,
+                $e->getMessage()
+            );
+        }
+    }
+
+    // =========================================
+    // TEST EVENT DISPATCHER
+    // =========================================
+    public function event(): Result
+    {
+        try {
+
+            $events = app()->container()->get(
+                \App\Events\EventDispatcher::class
+            );
+
+            $events->dispatch(
+                new \App\Events\UserRegistered(
+                    123,
+                    'Test User',
+                    'test@example.com',
+                    '08000000000',
+                    'Doctor'
+                )
+            );
+
+            return $this->result->success(
+                'Event dispatched successfully',
+                [
+                    'message' => 'Event dispatched successfully.',
+                    'result' => 'Check your email for the registration notification.'
+                ]
+            );
+
+        } catch (\Throwable $e) {
+
+            return $this->result->error(
+                'Event dispatching failed',
                 500,
                 $e->getMessage()
             );

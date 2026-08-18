@@ -192,7 +192,7 @@ import { redirect } from "./modules/index.js";
       );
 
       if (
-        result.status === 200 &&
+        result.isSuccessful() &&
         result.message === "Registration successful"
       ) {
         // Send data to external service (Professional Dashboard)
@@ -206,8 +206,8 @@ import { redirect } from "./modules/index.js";
         displayMessage(result.message, "info");
         manageButton("Submit", false);
       }
-    } catch (err) {
-      displayMessage(`Network error occurred: ${err}`, "error");
+    } catch (response) {
+      displayMessage(`Network error occurred: ${response.message}`, "error");
       manageButton("Submit", false);
     }
   }

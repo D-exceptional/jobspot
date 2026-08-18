@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middlewares;
 
 use App\Http\Request;
@@ -10,11 +12,9 @@ use App\Exceptions\MiddlewareException;
 
 class AuthMiddleware extends RedisStore
 {
-    protected JWT $jwt;
-
     public function __construct(
         RedisManager $redis,
-        JWT $jwt
+        protected JWT $jwt
     ) {
         parent::__construct(
             $redis->session()
@@ -28,20 +28,7 @@ class AuthMiddleware extends RedisStore
         callable $next, 
         array $config = []
     ) {
-
-        /*
-        // $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-        // $header = $request->headers();
-
-        preg_match('/Bearer\s(\S+)/', $header, $matches)
-
-        if (!preg_match('/Bearer\s(\S+)/', $header, $matches)) {
-            throw new MiddlewareException('Unauthorized', 401, 'redirect', '/login');
-        }
-
-        $token = $matches[1];
-        */
-
+        
         $token = $request->bearerToken();
 
         try {

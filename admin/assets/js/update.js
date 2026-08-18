@@ -74,7 +74,7 @@ import { redirect } from "../../../assets/js/modules/index.js";
         );
 
         if (
-          result.status === 200 &&
+          result.isSuccessful() &&
           result.message === "Password reset successful"
         ) {
           manageButton("Redirecting...");
@@ -84,8 +84,8 @@ import { redirect } from "../../../assets/js/modules/index.js";
           displayMessage(`${result.message}`, "info");
           manageButton("Update Password", false);
         }
-      } catch (err) {
-        displayMessage("Network error occured", "warning");
+      } catch (response) {
+        displayMessage(response.message, "warning");
         manageButton("Update Password", false);
       }
     }

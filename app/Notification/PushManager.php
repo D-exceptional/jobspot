@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Notification;
 
 use App\Models\Push;
@@ -15,17 +17,16 @@ use App\Models\Push;
  */
 class PushManager
 {
-    protected Push $pushModel;
     private string $serviceKeyPath;
     private string $cacheFile;
     private string $projectId;
 
-    public function __construct(Push $pushModel)
-    {
+    public function __construct(
+        protected Push $pushModel
+    ) {
         $this->serviceKeyPath = dirname(__DIR__, 2) . '/storage/firebase-key.json';
         $this->cacheFile      = dirname(__DIR__, 2) . '/storage/fcm-token-cache.json';
         $this->projectId      = config('firebase.project_id', '');
-        $this->pushModel      = $pushModel;
     }
 
     // =====================================================
@@ -190,7 +191,7 @@ class PushManager
             if (isset($response['error']['status'])) {
 
                 if ($response['error']['status'] === 'UNREGISTERED') {
-                    // Deactivate token safely (token-based, not user-based)
+                    // Delete token safely (token-based, not user-based)
                     $this->pushModel->deleteToken($token);
                 }
 

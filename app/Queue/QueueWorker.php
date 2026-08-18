@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Queue;
 
 use App\Core\Container;
@@ -9,21 +11,14 @@ use App\Models\Jobs;
 
 class QueueWorker extends RedisQueue
 {
-    protected Container $container;
-    protected Jobs $jobModel;
-
     public function __construct(
-        Container $container,
+        protected Container $container,
         RedisManager $redis, 
-        Jobs $jobModel
-    )
-    {
+        protected Jobs $jobModel
+    ) {
         parent::__construct(
             $redis->queue()
         );
-
-        $this->container = $container;
-        $this->jobModel  = $jobModel;
     }
 
     // =========================================

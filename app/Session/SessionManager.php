@@ -1,17 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Session;
 
 use App\Contracts\SessionInterface;
 
 class SessionManager
 {
-    protected SessionInterface $driver;
-
-    public function __construct(SessionInterface $driver)
-    {
-        $this->driver = $driver;
-    }
+    public function __construct(
+        protected SessionInterface $driver
+    ) {}
 
     public function driver(): SessionInterface
     {

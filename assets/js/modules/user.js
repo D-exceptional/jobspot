@@ -22,14 +22,20 @@ export async function logout() {
     // Send request to backend
     const result = await makeRequest(`/user/logout`, "POST", {});
 
-    if (result.status === 200 && result.message === "Logout successful") {
-      // Redirect to dashboard
-      redirect(result.data.dashboard);
+    if (
+      result.isSuccessful() &&
+      result.message === "Logout successful"
+    ) {
+      
+      displayMessage(result.message, "success");
+
     } else {
-      displayMessage(`${result.message}`, "info");
+      displayMessage(result.message, "info");
     }
-  } catch (err) {
-    displayMessage("Network error occured", "warning");
+
+  } catch (response) {
+    
+    displayMessage(response.message, "warning");
   }
 }
 

@@ -1,113 +1,126 @@
-<?php
-    // Import necessary files and initialize variables
-    use App\Models\Wallet;
-    use App\Models\Mail;
+<?php 
 
-    // Include the initialization file which sets up autoloading, database connection, and session management
-    include_once __DIR__ . '/includes/init.php';
+  declare(strict_types=1);
+  
+  // Import Necessary Models
+  use App\Models\Wallet;
+  use App\Models\Mail;
+  use App\Models\Blog;
+  use App\Models\Task;
 
-    // Initialize Necessary Models
-    $walletModel = $app->container()->get(Wallet::class);
-    $mailModel   = $app->container()->get(Mail::class);
+  // Import Initializer File
+  require_once __DIR__ . '/includes/init.php';
 
-    // Define dashboard images
-    $dashboardImage = $role === 'leader' ? '../assets/img/leader-bg.png' : '../assets/img/icons-192.png';
-?>
+  // Initialize Necessary Models
+  $walletModel = $app->container()->get(Wallet::class);
+  $mailModel   = $app->container()->get(Mail::class);
+  $blogModel   = $app->container()->get(Blog::class);
+  $taskModel   = $app->container()->get(Task::class);
+
+  // Get combined sales stats
+  $walletStats  = $walletModel->getAdminWalletStats($userId);
+  $mailStats    = $mailModel->getAdminMailStats($email, $fullname);
+  $blogStats    = $blogModel->getBlogStats($userId);
+  $taskStats    = $taskModel->getTaskStats();
+  $userStats    = $userModel->countAllRoles();
+  $notificationStats = $notificationModel->getNotificationStats($userId);
+?>   
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title><?= env('APP_NAME') ?> | Dashboard</title>
-    <!-- Head Section File -->
-    <?php include_once __DIR__ . '/includes/head.php'; ?>
-    <!-- Customized Bootstrap Stylesheet -->
-    <link rel="stylesheet" href="<?php echo $cacheManager->parse('../assets/css/dashboard/dashboard.css'); ?>">  
+  <title><?= ucfirst($user['role']) ?> | Dashboard</title>
+  <?php include 'includes/head.php'; ?>
 </head>
-<body>
-    <div id="wrapper">
-        <!-- Include the components file which contains the header and sidebar -->
-        <?php include_once __DIR__ . '/includes/components.php'; ?>
+<body class="hold-transition sidebar-mini layout-fixed">
+  <div class="wrapper">
+    <!-- Navbar -->
+    <?php include 'includes/header.php'; ?>
+    <!-- /.navbar -->
 
-        <!-- main contents -->
-        <main id="site__main" class="2xl:ml-[--w-side]  xl:ml-[--w-side-sm] p-2.5 h-[calc(100vh-var(--m-top))] mt-[--m-top]">
-            <div class="lg:flex 2xl:gap-12 gap-10 2xl:max-w-[1220px] max-w-[1065px] mx-auto" id="js-oversized">
-                <div class="flex-1">
-                    <div class="lg:max-w-[100vw] w-full">
-                        <div class="page-heading">
-                            <h1 class="page-title test">Dashboard</h1>
-                            <nav class="nav__underline">
-                                <ul class="group" uk-switcher="connect: #group-tabs ; animation: uk-animation-slide-right-medium, uk-animation-slide-left-medium"> 
-                                    <li> 
-                                        <a href="#">Earnings</a>
-                                        <select class="commission-filter">
-                                            <option value="">Today</option>
-                                            <option value="">Last Week</option>
-                                            <option value="">Last Month</option>
-                                            <option value="">Last Year</option>
-                                            <option value="">Custom Date</option>
-                                        </select>
-                                     </li>
-                                     <li> 
-                                        <a href="#"> Currency </a>
-                                        <select class="currency-filter">
-                                            <option value="NGN">NGN</option>
-                                            <option value="GHS">GHS</option>
-                                            <option value="KES">KES</option>
-                                            <option value="CFA">CFA</option>
-                                            <option value="ZAR">ZAR</option>
-                                            <option value="USD">USD</option>
-                                        </select>
-                                     </li>
-                                </ul> 
-                            </nav>
-                        </div>
+    <!-- Main Sidebar Container -->
+    <?php include 'includes/sidebar.php'; ?>
+    <!-- / Main Sidebar Container -->
 
-                        <!-- Dynamic Stats -->
-                        <?php
-                            if ($role === 'leader') {
-                                $rank = $userModel->getLeaderRank($userId);
-                                $walletStats = $walletModel->getLeaderWalletStats($userId, $rank);
+    <!-- Content Wrapper. Contains page content -->
+    <div class="content-wrapper">
+      <!-- Content Header (Page header) -->
+      <div class="content-header">
+        <div class="container-fluid">
+          <div class="row mb-2">
+            <div class="col-sm-12">
+              <h1 class="m-0"><b>Dashboard</b></h1>
+            </div><!-- /.col -->
+          </div><!-- /.row -->
+          <div class="row mb-2 flex-wrap-nowrap">
+            <div class="col-sm-6 d-flex align-items-center">
+              <select class="border-none w-100 commission-filter">
+                <option value="">Check Sales By:</option>
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="last_week">Last Week</option>
+                <option value="last_month">Last Month</option>
+                <option value="last_year">Last Year</option>
+                <option value="custom">Custom Date</option>
+              </select>
+            </div><!-- /.col -->
+            <div class="col-sm-6 d-flex align-items-center" class='pr-2'>
+              <select class="border-none w-50 currency-filter">
+                <option value="">Select Currency</option>
+                <option value="dollar">&#x24;</option>
+                <option value="naira">&#x20A6;</option>
+                <option value="cedis">&#x20B5;</option>
+                <option value="shillings">&#83;</option>
+                <option value="cefa">&#x20A3;</option>
+                <option value="rand">&#82;</option>
+              </select>
+            </div><!-- /.col -->
+          </div><!-- /.row -->
+        </div><!-- /.container-fluid -->
+      </div>
+      <!-- /.content-header -->
 
-                                // Include stats file
-                                include_once __DIR__ . '/includes/leader-dashboard-stats.php';
-                            }
+      <!-- Main content -->
+      <section class="content content-view">
+        <div class="container-fluid">
+          <!-- Small boxes (Stat box) -->
+          <div class="row h-550">
 
-                            if ($role === 'user') {
-                                $walletStats = $walletModel->getUserWalletStats($userId);
+            <!-- Include stats here -->
+            <?php include 'includes/stats.php'; ?>
 
-                               // Include stats file
-                               include_once __DIR__ . '/includes/user-dashboard-stats.php';
-                            }
-
-                            if (!in_array($role, ['admin', 'user', 'leader', 'worker'])) {
-                                $walletStats = $walletModel->getUserWalletStats($userId);
-
-                                // Define service maps
-                                $professionalServices = [
-                                    ['intro' => 'Service', 'title' => 'E-Commerce', 'url' => 'https://shop.mrsamase.com'],
-                                    ['intro' => 'Service', 'title' => 'Freelancing', 'url' => 'https://getjob.mrsamase.com'],
-                                    ['intro' => 'Service', 'title' => 'Healthcare', 'url' => 'https://bookings.mrsamase.com'],
-                                    ['intro' => 'Service', 'title' => 'Legal', 'url' => 'https://bookings.mrsamase.com'],
-                                    ['intro' => 'Service', 'title' => 'Therapy', 'url' => 'https://bookings.mrsamase.com'],
-                                ];
-
-                                // Include stats file
-                               include_once __DIR__ . '/includes/professional-dashboard-stats.php';
-                            }
-                        ?>
-                        <!-- Dynamic Stats Ends -->
-
-                    </div>
-                </div>
-            </div>
-        </main>
+          </div>
+        </div>
+      </section>
+      <!-- /.content -->
     </div>
+    <!-- /.content-wrapper -->
+  </div>
 
-    <!-- Footer Section File -->
-    <?php include_once __DIR__ . '/includes/footer.php'; ?>
+  <!--- Commission Overlay ---->
+  <div class="modal-card d-none">
+    <div class="totals sales-section">Total sign-ups: <span></span></div>
+    <div class="totals amount-section">Total revenue: <span></span></div>
+    <p class="info">Search sales between date intervals</p>
+    <div class="range-section">
+      <p>From</p> 
+      <input type="date" class="form-control date-from">
+      <p>To</p> 
+      <input type="date" class="form-control date-to">
+      <div class="row align-items-center justify-content-center mt-15">
+        <button class="form-control range-check">Search</button>
+      </div>
+    </div>
+    <div class="close-modal">
+      <i class='fa fa-times' aria-hidden='true'></i>
+    </div>
+  </div>
 
-    <!-- Custom JavaScript -->
-    <script type="module" src="<?php echo $cacheManager->parse('assets/js/dashboard.js'); ?>"></script>  
+  <!-- Footer section -->
+  <?php include 'includes/footer.php'; ?>
+
+  <!-- Custom Scripts -->
+  <script src="<?php echo $cacheManager->parse('./js/dashboard.js'); ?>" type="module"></script>
 
 </body>
 </html>

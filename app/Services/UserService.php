@@ -1,61 +1,40 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
-use App\Http\Response;
+use App\Core\Result;
 use App\Contracts\SessionInterface;
 use App\Support\TextManager;
-use App\Queue\Queue;
-use App\Jobs\SimpleMailJob;
-use App\Jobs\PushNotificationJob;
-use App\Jobs\CloudinaryJob;
+use App\Events\User\UserRegistered;
+use App\Events\User\OtpRequested;
+use App\Events\User\ProfileUpdated;
+use App\Events\User\UserStatusUpdated;
+use App\Events\User\ContactMessageReceived;
+use App\Events\EventDispatcher;
 use App\Models\User;
 use App\Models\Wallet;
-use App\Models\Notification;
-use App\Models\Mail;
 use App\Models\Push;
 use App\Database\Database;
 
+
 class UserService
 {
-    protected SessionInterface $session;
-    protected Response $response;
-    protected TextManager $textProcessor;
-    protected Queue $queueManager;
-    protected User $userModel;
-    protected Wallet $walletModel;
-    protected Notification $notificationModel;
-    protected Mail $mailModel;
-    protected Push $pushModel;
-    private Database $dbConnection;
-    private string $condition;
+    private string $condition = 'leader';
     private string $baseUrl;
 
     public function __construct(
-        SessionInterface $session,
-        Response $response,
-        TextManager $textProcessor, 
-        Queue $queueManager,
-        User $userModel, 
-        Wallet $walletModel, 
-        Notification $notificationModel, 
-        Mail $mailModel, 
-        Push $pushModel,
-        Database $dbConnection
-    )
-    {
-        $this->session           = $session;
-        $this->response          = $response;
-        $this->textProcessor     = $textProcessor;
-        $this->queueManager      = $queueManager;
-        $this->userModel         = $userModel;
-        $this->walletModel       = $walletModel;
-        $this->notificationModel = $notificationModel;
-        $this->mailModel         = $mailModel;
-        $this->pushModel         = $pushModel;
-        $this->dbConnection      = $dbConnection;
-        $this->condition         = 'leader';
-        $this->baseUrl           = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']) ? 'http://localhost/projects/showcase/jobspot' : '';
+        protected Result $result,
+        protected SessionInterface $session,
+        protected TextManager $textProcessor, 
+        protected EventDispatcher $eventDispatcher,
+        protected User $userModel, 
+        protected Wallet $walletModel, 
+        protected Push $pushModel,
+        protected Database $dbConnection
+    ) {
+        $this->baseUrl = config('app.base_path', '/projects/showcase/jobspot'); 
     }
 
     // =========================================
@@ -79,16 +58,16 @@ class UserService
         int $facilitator,
         string $currency,
         string $code
-    ): array {
+    ): Result {
 
         $acceptedRoles = ['Dermatologist', 'Doctor', 'Freelancer', 'Lawyer', 'Therapist', 'Vendor'];
         if (!in_array($membership, $acceptedRoles)) {
-            return $this->response->fail('Role not supported', 409);
+            return $this->result->error('Role not supported', 409);
         }
 
         $hasRegistered = $this->userModel->findByEmail($email);
         if ($hasRegistered === true) {
-            return $this->response->fail('Email already registered', 409);
+            return $this->result->error('Email already registered', 409);
         }
 
         $firstname     = $this->textProcessor->formatUserName($firstname);
@@ -100,6 +79,7 @@ class UserService
         $defaultBio    = 'N/A';
 
         $this->dbConnection->beginTransaction();
+
         try {
 
             $userId = $this->userModel->createAccount($avatar, $fullName, $email, $contact, $country, $defaultBio, $state, $password, $membership, $defaultStatus);
@@ -110,76 +90,30 @@ class UserService
 
             $identifier = $this->getIdentifier($facilitator);
             $reference  = $this->walletModel->createPayment($amount, $facilitator, $id, $userId, $identifier, $narration, $receipt);
+
             $this->walletModel->createWallet(0, $userId);
             $this->walletModel->createDetails(0, 'None', 'None', 'None', $currency, $userId);
+
             $this->userModel->trackReferral($id, $userId, $this->condition);
 
             $this->dbConnection->commit();
+
         } catch (\Throwable $e) {
 
             $this->dbConnection->rollBack();
-            return $this->response->fail('Registration failed: ' . $e->getMessage(), 500);
+
+            return $this->result->error('Registration failed: ' . $e->getMessage(), 500);
         }
 
-        $message = $this->buildWelcomeMessage($fullName);
-
-        $mail = [
-            'subject' => 'Registration Under Review',
-            'message' => $message
-        ];
-
-        // Simple email job dispatch
-        $this->queueManager->dispatch(
-            SimpleMailJob::class,
-            [
-                $mail['subject'],
-                $email, 
-                $mail['message']
-            ],
-            'emails'
+        $this->eventDispatcher->dispatch(
+            new UserRegistered(
+                fullName: $fullName,
+                email: $email,
+                contact: $contact,
+                membership: $membership,
+                reference: $narration === 'Auto' ? $reference : null,
+            )
         );
-
-        $adminMessage =  "
-            Hello Admin, 
-            <br> A new {$membership}, <b>{$fullName}</b>, just registered on the platform!
-            <br> Kindly review and take necessary actions. 
-        ";
-
-        $adminPushMessage = $this->textProcessor->formatPushMessage($adminMessage);
-
-        $admins = $this->userModel->allByRole('Admin');
-
-        foreach ($admins as $admin) {
-
-            // Simple email job dispatch
-            $this->queueManager->dispatch(
-                SimpleMailJob::class,
-                [
-                    'New Registration',
-                    $admin['email'],
-                    $adminMessage
-                ],
-                'emails'
-            );
-
-            // Push notification job dispatch
-            $this->queueManager->dispatch(
-                PushNotificationJob::class,
-                [
-                    'Single Admin',
-                    $admin['user_id'],
-                    'New Registration',
-                    $adminPushMessage,
-                    ['url' => "{$this->baseUrl}/admin", 'type' => 'registration']
-                ],
-                'push'
-            );
-            
-            $notification = $this->notificationModel->create($adminMessage, 'New Registration', $admin['user_id']);
-            if ($notification === false) {
-                $this->logError("Failed to create notification for admin: {$admin['email']}");
-            }
-        }
 
         $data = [
             'user' => [
@@ -190,7 +124,7 @@ class UserService
             'reference' => $narration === 'Auto' ? $reference : null
         ];
 
-        return $this->response->success('Registration successful', 201, $data);
+        return $this->result->success('Registration successful', 201, $data);
     }
 
     // =========================================
@@ -199,23 +133,23 @@ class UserService
     public function login(
         string $email,
         string $password
-    ): array {
+    ): Result {
 
         $user = $this->userModel->findByEmail($email);
-        if ($user === false) {
-            return $this->response->fail('User not found', 404);
+        if (!$user) {
+            return $this->result->error('User not found', 404);
         }
 
         if (in_array(strtolower($user['user_role']), ['leader'])) {
-            return $this->response->fail('Access denied', 403);
+            return $this->result->error('Access denied', 403);
         }
         
         if (in_array(strtolower($user['user_status']), ['deactivated', 'pending'])) {
-            return $this->response->fail('Cannot login at this time', 403);
+            return $this->result->error('Cannot login at this time', 403);
         }
 
         if (!password_verify($password, $user['user_password']) || $email !== $user['email']) {
-            return $this->response->fail('Invalid credentials', 401);
+            return $this->result->error('Invalid credentials', 401);
         }
 
         $data = [
@@ -230,7 +164,7 @@ class UserService
 
         $dadhboardPath = $this->getPath($data['role']);
 
-        return $this->response->success('Login successful', ['dashboard' => $dadhboardPath, 'user' => $data]);
+        return $this->result->success('Login successful', ['dashboard' => $dadhboardPath, 'user' => $data]);
     }
 
     // =========================================
@@ -238,11 +172,11 @@ class UserService
     // =========================================
     public function sendOtp(
         string $email
-    ): array {
+    ): Result {
 
         $user = $this->userModel->findByEmail($email);
         if ($user === false) {
-            return $this->response->fail('User not found', 404);
+            return $this->result->error('User not found', 404);
         }
 
         $otp = rand(100000, 999999);
@@ -255,23 +189,15 @@ class UserService
 
         $this->session->store('otp', $data);
 
-        $mail = [
-            'subject' => 'Password Reset OTP',
-            'message' => "Hi, <br> Your password reset OTP is <b>$otp</b> and it expires in 5 minutes",
-        ];
-
-        // Simple email job dispatch
-        $this->queueManager->dispatch(
-            SimpleMailJob::class,
-            [
-                $mail['subject'],
-                $email,
-                $mail['message']
-            ],
-            'otp'
+        $this->eventDispatcher->dispatch(
+            new OtpRequested(
+                name: $user['fullname'],
+                email: $email,
+                otp: $otp,
+            )
         );
 
-        return $this->response->success('OTP sent to your email');
+        return $this->result->success('OTP sent to your email');
     }
 
     // =========================================
@@ -280,16 +206,16 @@ class UserService
     public function reset(
         int $otp,
         string $password
-    ): array {
+    ): Result {
 
         $sessionOtp = $this->session->retrieve('otp');
 
         if (!$sessionOtp || time() > $sessionOtp['expires_at']) {
-            return $this->response->fail('OTP expired or not set', 400);
+            return $this->result->error('OTP expired or not set', 400);
         }
 
         if ($payload['otp'] != $sessionOtp['code']) {
-            return $this->response->fail('Invalid OTP', 401);
+            return $this->result->error('Invalid OTP', 401);
         }
 
         $email          = $sessionOtp['email'];
@@ -297,12 +223,12 @@ class UserService
 
         $success = $this->userModel->updatePassword($email, $hashedPassword);
         if ($success === false) {
-            return $this->response->fail('Failed to reset password', 500);
+            return $this->result->error('Failed to reset password', 500);
         } 
 
         $this->session->terminate('otp');
 
-        return $this->response->success('Password reset successful');
+        return $this->result->success('Password reset successful');
     }
 
     // =========================================
@@ -311,14 +237,14 @@ class UserService
     public function update(
         string $bio, 
         int $userId
-    ): array {
+    ): Result {
 
         $updated = $this->userModel->updateDetails($bio, $userId);
         if ($updated === false) {
-            return $this->response->fail('Update failed', 500);
+            return $this->result->error('Update failed', 500);
         } 
 
-        return $this->response->success('Details updated successfully');
+        return $this->result->success('Details updated successfully');
     }
 
     // =========================================
@@ -330,14 +256,14 @@ class UserService
         string $tiktok,
         string $twitter, 
         int $userId
-    ): array {
+    ): Result {
 
         $updated = $this->userModel->updateSocials($facebook, $instagram, $tiktok, $twitter, $userId);
         if ($updated === false) {
-            return $this->response->fail('Update failed', 500);
+            return $this->result->error('Update failed', 500);
         } 
         
-        return $this->response->success('Socials updated successfully');
+        return $this->result->success('Socials updated successfully');
     }
 
     // =========================================
@@ -346,31 +272,30 @@ class UserService
     public function profile(
         string $avatar, 
         int $userId
-    ): array {
+    ): Result {
 
         $profile = $this->userModel->getProfile($userId);
         if ($profile === null) {
-            return $this->response->fail('Profile not found', 404);
+            return $this->result->error('Profile not found', 404);
         }
 
         $updated = $this->userModel->updateProfile($avatar, $userId);
         if ($updated === false) {
-            return $this->response->fail('Failed to update profile', 500);
+            return $this->result->error('Failed to update profile', 500);
         }
 
         if ($profile !== 'None') {
 
-            // Cloudinary job dispatch
-            $this->queueManager->dispatch(
-                CloudinaryJob::class,
-                [
-                    $profile
-                ],
-                'cloudinary'
+            $this->eventDispatcher->dispatch(
+                new ProfileUpdated(
+                    oldAvatar: $profile,
+                    newAvatar: $avatar,
+                )
             );
+
         }
 
-        return $this->response->success('Profile updated successfully');
+        return $this->result->success('Profile updated successfully');
     }
 
     // =========================================
@@ -380,18 +305,18 @@ class UserService
         string $currentPassword, 
         string $newPassword,
         int $userId
-    ): array {
+    ): Result {
 
         $user = $this->userModel->findById($userId);
         if ($user === false) {
-            return $this->response->fail('User not found', 404);
+            return $this->result->error('User not found', 404);
         }
 
         $email      = $user['email'];
         $dbPassword = $user['user_password'];
 
         if (password_hash($newPassword, PASSWORD_BCRYPT) === $dbPassword) {
-            return $this->response->fail('New password cannot be the same as the old password', 400);
+            return $this->result->error('New password cannot be the same as the old password', 400);
         }
 
         if (password_verify($currentPassword, $dbPassword)) {
@@ -400,12 +325,12 @@ class UserService
 
             $success = $this->userModel->updatePassword($email, $hashedPassword);
             if ($success === false) {
-                return $this->response->fail('Failed to change password', 500);
+                return $this->result->error('Failed to change password', 500);
             } 
 
-            return $this->response->success('Password changed successfully');
+            return $this->result->success('Password changed successfully');
         } else {
-           return $this->response->fail('Failed to verify password', 500);
+           return $this->result->error('Failed to verify password', 500);
         }
     }
 
@@ -415,72 +340,39 @@ class UserService
     public function status(
         string $status,
         int $id
-    ): array {
+    ): Result {
 
         $status = $this->userModel->updateStatus($status, $id);
         if ($status === false) {
-            return $this->response->fail('Failed to update status', 500);
+            return $this->result->error('Failed to update status', 500);
         }
 
         $userDetails = $this->userModel->findById($id);
         $userName    = $userDetails['fullname'];
         $userEmail   = $userDetails['email'];
 
-        $statusMessages = [
-            'Active' => "
-                Hi <b>{$userName}</b>, 
-                <br> Great news! 🎉 Your account has been <b>activated</b>. 
-                <br> You can now log into your account and pick up from where you left off. 
-                <br> Take care to adhere to the regulations in order to prevent sanctions of this nature.
-                <br> We're excited to have you back!
-            ",
-
-            'Deactivated' => "
-                Hi <b>{$userName}</b>, 
-                <br> Your account has been <b>deactivated</b>. 
-                <br> This may be due to policy violations, inactivity, or other issues. 
-                <br> Please contact support at <b>support@mrsamase.com</b> or visit <b><a href='{$this->baseUrl}/contact'>Appeal Page</a></b> 
-                    to resolve this and restore your account. 
-                <br> We value your partnership and hope to have you back soon.
-            ",
-        ];
-
-        $message = $statusMessages[$status] ?? "
-            Hi <b>{$userName}</b>, 
-            <br> There has been an update to your account status. 
-            <br> Please check account for more details.
-        ";
-
-        $mail = [
-            'subject' => 'Account Status Updated',
-            'message' => $message
-        ];
-
-        // Simple email job dispatch
-        $this->queueManager->dispatch(
-            SimpleMailJob::class,
-            [
-                $mail['subject'],
-                $userEmail,
-                $mail['message']
-            ],
-            'emails'
+        $this->eventDispatcher->dispatch(
+            new UserStatusUpdated(
+                name: $userName,
+                email: $userEmail,
+                status: $status,
+            )
         );
 
-        return $this->response->success('Account status updated successfully');
+        return $this->result->success('Account status updated successfully');
     }
 
     // =========================================
     // COUNT USERS
     // =========================================
-    public function count(): array
+    public function count(): Result
     { 
         $counts = $this->userModel->countAllRoles();
         /*if (count($counts) === 0) {
             return $this->response->fail('Counts failed', 500);
         }*/
         
-        return $this->response->success('Counts fetched successfully', ['counts' => $counts]);
+        return $this->result->success('Counts fetched successfully', ['counts' => $counts]);
     }
 
     // =========================================
@@ -488,10 +380,10 @@ class UserService
     // =========================================
     public function logout(
         ?string $role
-    ): array {
+    ): Result {
 
         if (!isset($role) || is_null($role)) {
-            return $this->response->fail('User role not found', 400);
+            return $this->result->error('User role not found', 400);
         }
 
         $loginPath = $this->baseUrl . (strtolower($role) === 'admin' ? '/admin' : '/login');
@@ -499,7 +391,7 @@ class UserService
         $this->session->terminate('user');
         $this->session->destroy();
 
-        return $this->response->success('Logout successful', ['dashboard' => $loginPath]);
+        return $this->result->success('Logout successful', ['redirect' => $loginPath]);
     }
 
     // =========================================
@@ -513,43 +405,22 @@ class UserService
         string $subject,
         string $message,
         string $code
-    ): array {
+    ): Result {
 
         $contact = $code . ltrim($contact, '0');
 
-        $builtMessage = "
-            A message was sent by <b> " . trim($name) . "</b> from  <b> " . trim($country) . "</b>
-            <br>
-            You can reach out to them via their mobile: <b>" . trim($contact) . "</b> or email address: <b>" . trim($email) . "</b>
-        ";
+        $this->eventDispatcher->dispatch(
+            new ContactMessageReceived(
+                name: $name,
+                email: $email,
+                contact: $contact,
+                country: $country,
+                subject: $subject,
+                message: $message,
+            )
+        );
 
-        $admins = $this->userModel->allByRole('Admin');
-
-        foreach ($admins as $admin) {
-
-            // Simple email job dispatch
-            $this->queueManager->dispatch(
-                SimpleMailJob::class,
-                [
-                    $subject,
-                    $admin['email'],
-                    $builtMessage
-                ],
-                'emails'
-            );
-            
-            $notification = $this->notificationModel->create($message, 'New Message', $admin['user_id']);
-            if ($notification === false) {
-                $this->logError("Failed to create notification for admin: {$admin['email']}");
-            }
-
-            $mailed = $this->mailModel->createMail('Text', $subject, $name, $admin['email'], $message, 'None', 'None');
-            if ($mailed === false) {
-                $this->logError("Failed to create mail for admin: {$admin['email']}");
-            }
-        }
-
-        return $this->response->success('Message sent successfully');
+        return $this->result->success('Message sent successfully');
     }
 
     // =========================================
@@ -560,13 +431,13 @@ class UserService
         string $deviceId,
         int $userId, 
         string $userType
-    ): array {
+    ): Result {
 
         $subscribed = $this->pushModel->saveToken($token, $deviceId, $userId, $userType);
         if ($subscribed) {
-            return $this->response->success('Sync successful');
+            return $this->result->success('Sync successful');
         } else {
-            return $this->response->fail('Sync failed');
+            return $this->result->error('Sync failed');
         }
     }
 
@@ -576,13 +447,13 @@ class UserService
     public function unsubscribe(
         string $token, 
         string $deviceId
-    ): array {
+    ): Result {
 
         $deleted = $this->pushModel->deactivateToken($token, $deviceId);
         if ($deleted === false) {
-            return $this->response->fail('Failed to disable notifications', 500);
+            return $this->result->error('Failed to disable notifications', 500);
         }
-        return $this->response->success('Notifications disabled successfully');
+        return $this->result->success('Notifications disabled successfully');
     }
 
     // =========================================
@@ -591,14 +462,14 @@ class UserService
     public function fetch(
         string $role, 
         int $page
-    ): array { 
+    ): Result { 
 
         $users = $this->userModel->getByRole($role, $page);
         /*if (count($users['users']) === 0) {
-            return $this->response->fail('Failed to fetch users', 500);
+            return $this->result->error('Failed to fetch users', 500);
         }*/
         
-        return $this->response->success('Users fetched successfully', $users);
+        return $this->result->success('Users fetched successfully', $users);
     }
 
     // =========================================
@@ -606,14 +477,14 @@ class UserService
     // =========================================
     public function delete(
         int $id
-    ): array {
+    ): Result {
 
         $deleted = $this->userModel->deleteUser($id);
         if ($deleted === false) {
-            return $this->response->fail('Failed to delete user', 500);
+            return $this->result->error('Failed to delete user', 500);
         } 
         
-        return $this->response->success('User deleted successfully');
+        return $this->result->success('User deleted successfully');
     }
 
     // =========================================
@@ -622,27 +493,27 @@ class UserService
     public function switch(
         string $email, 
         string $role
-    ): array {
+    ): Result {
 
         $allowedEmail = 'chukwuebukaokeke09@gmail.com';
 
         if ($email !== $allowedEmail) {
-            return $this->response->fail('Email invalid', 401);
+            return $this->result->error('Email invalid', 401);
         }
 
         $user = $this->userModel->findByEmail($email);
         if ($user === false) {
-            return $this->response->fail('User not found', 404);
+            return $this->result->error('User not found', 404);
         }
 
         $updated = $this->userModel->updateRole($email, $role);
         if ($updated === false) {
-            return $this->response->fail('Failed to update role', 500);
+            return $this->result->error('Failed to update role', 500);
         } 
 
-        $loginPath = $this->getPath($role);
+        $loginPath = $this->baseUrl . (strtolower($role) === 'admin' ? '/admin' : '/login');
 
-        return $this->response->success('Role switched successfully', ['path' => $loginPath]);
+        return $this->result->success('Role switched successfully', ['redirect' => $loginPath, 'base_path' => config('app.base_path')]);
     }
 
     // =========================================
@@ -659,22 +530,6 @@ class UserService
         ];
 
         return $maps[$channel];
-    }
-
-    // =========================================
-    // BUILD WELCOME MESSAGE (HELPER)
-    // =========================================
-    private function buildWelcomeMessage(
-        string $fullName
-    ): string {
-        
-        return "
-            Hi <b>{$fullName}</b>, 
-            <br> Your registration is currently <b>undergoing review</b>. 
-            <br> Our team is reviewing your details. Once approved, you'll be able to login and use our services. 
-            <br> We'll notify you as soon as the status changes.
-            <br> Thank you for your patience.
-        ";
     }
 
     // =========================================
@@ -700,13 +555,14 @@ class UserService
 
         $paths = [
 
-            'admin'  => '/admin/dashboard',
+            'admin'  => '/dashboard',
 
-            'worker' => '/worker',
+            'worker' => '/dashboard',
         ];
 
-        return $this->baseUrl . (
-            $paths[strtolower($role)] ?? '/dashboard'
-        );
+        $url = rtrim($this->baseUrl, '/') . '/' . ltrim($paths[strtolower($role)] ?? 'user', '/');
+
+        return $url;
+
     }
 }

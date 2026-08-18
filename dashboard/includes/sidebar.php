@@ -1,119 +1,288 @@
-<!-- sidebar -->
-<div id="site__sidebar" class="fixed top-0 left-0 z-[99] pt-[--m-top] overflow-hidden transition-transform xl:duration-500 max-xl:w-full max-xl:-translate-x-full">
-    <!-- sidebar inner -->
-    <div class="p-2 max-xl:bg-white shadow-sm 2xl:w-72 sm:w-64 w-[80%] h-[calc(100vh-64px)] relative z-30 max-lg:border-r dark:max-xl:!bg-slate-700 dark:border-slate-700 dark:!bg-slate-800">
-        <div class="pr-4" data-simplebar>
-            <nav id="side">
-                <ul>
-                    <li class="active">
-                        <a href="./">
-                            <img src="../assets/img/dashboard/dashboard.jfif" alt="dashboard" class="w-6" style="border-radius: 5px;">
-                            <span> dashboard </span> 
-                        </a>
-                    </li>
-                   <li>
-                        <a href="task">
-                            <img src="../assets/img/dashboard/task.jfif" alt="task" class="w-6" style="border-radius: 5px;">
-                            <span> task </span> 
-                        </a>
-                    </li>
-                    <li>
-                        <a href="earning">
-                            <img src="../assets/img/dashboard/earnings.jfif" alt="earning" class="w-6" style="border-radius: 5px;">
-                            <span> earning </span> 
-                        </a>
-                    </li>
-                    <li>
-                        <a href="withdrawal">
-                            <img src="../assets/img/dashboard/withdrawal.jfif" alt="withdrawal" class="w-6" style="border-radius: 5px;">
-                            <span> withdrawal </span> 
-                        </a>
-                    </li>
-                    <li class="!hidden" id="show__more">
-                        <a href="https://shop.mrsamase.com">
-                            <img src="../assets/img/dashboard/services.png" alt="e-commerce" class="w-6" style="border-radius: 5px;">
-                            <span> e-commerce </span>
-                        </a>
-                    </li>
-                    <li class="!hidden" id="show__more">
-                        <a href="https://getjob.mrsamase.com">
-                            <img src="../assets/img/dashboard/services.png" alt="freelancing" class="w-6" style="border-radius: 5px;">
-                            <span> freelancing </span>
-                        </a>
-                    </li>
-                    <li class="!hidden" id="show__more">
-                        <a href="https://bookings.mrsamase.com">
-                            <img src="../assets/img/dashboard/services.png" alt="healthcare" class="w-6" style="border-radius: 5px;">
-                            <span> healthcare </span>
-                        </a>
-                    </li>
-                    <li class="!hidden" id="show__more">
-                        <a href="https://bookings.mrsamase.com">
-                            <img src="../assets/img/dashboard/services.png" alt="legal" class="w-6" style="border-radius: 5px;">
-                            <span> legal </span>
-                        </a>
-                    </li>
-                    <li class="!hidden" id="show__more">
-                        <a href="https://bookings.mrsamase.com">
-                            <img src="../assets/img/dashboard/services.png" alt="therapy" class="w-6" style="border-radius: 5px;">
-                            <span> therapy </span>
-                        </a>
-                    </li>
-                </ul>
+  <!-- Main Sidebar Container -->
+  <aside class="main-sidebar sidebar-dark-primary elevation-4 bg-primary overlow-y-auto overlow-x-hidden">
+    <!-- Brand Logo -->
+    <a href="#" class="brand-link">
+       <img src="../assets/img/logo.jpg" alt="AdminLTE Logo" class="brand-image img-circle elevation-3 w-35 h-40 border-radius-50 opacity-9">
+      <span class="brand-text font-weight-light"><?= env('APP_NAME') ?></span>
+    </a>
 
-                <!------------ Only Show Professional Tools To Professionals  ------------>
-                <?php if (!in_array($role, ['admin', 'user', 'leader', 'worker'])): ?>
-
-                    <button type="button" class="flex items-center gap-4 py-2 px-4 w-full font-medium text-sm text-black dark:text-white"
-                        uk-toggle="target: #show__more; cls: !hidden uk-animation-fade">
-                        <svg class="bg-gray-200 rounded-full w-6 h-6 dark:bg-slate-700" fill="currentColor" viewBox="0 0 20 20"
-                            xmlns="http://www.w3.org/2000/svg">
-                            <path fill-rule="evenodd"
-                                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                clip-rule="evenodd">
-                            </path>
-                        </svg>
-                        <span id="show__more"> Professional Services</span>
-                        <span class="!hidden" id="show__more"> See Less </span>
-                    </button>
-
-                <?php endif; ?>
-            </nav>
-            <!------------ Pages ------------>
-            <nav id="side" class="font-medium text-sm text-black border-t pt-3 mt-2 dark:text-white dark:border-slate-800">
-                <div class="px-3 pb-2 text-sm font-medium"> 
-                    <div class="text-black dark:text-white">More</div> 
-                </div>
-                <ul class="mt-2 -space-y-2"  uk-nav="multiple: true">
-                    <li>
-                        <a href="profile"> 
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            <span>Profile</span>                  
-                        </a>
-                    </li>
-                    <li>
-                        <a href="support"> 
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
-                            </svg>
-                            <span>Help Center</span>                  
-                        </a>
-                    </li>
-                    <li>   
-                        <a href="#" class="btn-sidebar-logout"> 
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-                            </svg>
-                            <span>Logout</span>                  
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+    <!-- Sidebar -->
+    <div class="sidebar h-550 overlow-x-hidden">
+      <!-- Sidebar user panel (optional) -->
+      <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+        <div class="image">
+          <?php if ($isLoggedIn): ?>
+            <img src='<?= $profile ?? '../assets/img/header-bg.jpg' ?>' class='img-circle elevation-2 wmg-70 hmg-70 border-radius-50 border-profile' alt='Admin Image'>
+          <?php endif; ?>
         </div>
+        <div class="info">
+          <?php if ($isLoggedIn): ?>
+            <a href='./profile' class='d-block overflow-none nowrap ellipsis'><?= $fullname ?? ucfirst($user['role']) ?></a>
+          <?php endif; ?>
+          <p class="color-gray"><?= ucfirst($user['role']) ?></p>
+        </div>
+      </div>
+     
+      <!-- Sidebar Menu -->
+      <nav class="mt-2">
+        <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+          <li class="nav-item">
+            <a href="." class="nav-link">
+              <i class="nav-icon fas fa-home"></i>
+              <p>Dashboard</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-plus"></i>
+              <p>
+                Create
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="./create-task" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Task</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./create-blog" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Blog</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-bullhorn"></i>
+              <p>
+                Campaigns
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="./mail-compose" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Push</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="#" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>SMS</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-hourglass"></i>
+              <p>
+                Approvals
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="./approval?channel=Admin" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Admin</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./approval?channel=Leader" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Leader</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-rss"></i>
+              <p>
+                Blog
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="./blog-list?status=Active" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Active</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./blog-list?status=Pending" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Pending</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-tasks"></i>
+              <p>
+                Task
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="./task-list?status=Active" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Active</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./task-list?status=Expired" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Expired</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-users"></i>
+              <p>
+                People
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <?php if (in_array($user['role'], ['admin'])): ?>
+                <li class="nav-item">
+                  <a href="./users?role=Admin" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Admins</p>
+                  </a>
+                </li>
+              <?php endif; ?>
+              <li class="nav-item">
+                <a href="./users?role=Leader" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Leaders</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=User" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Users</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=Worker" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Workers</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=Doctor" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Doctor</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=Dermatologist" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Dermatologist</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=Freelancer" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Freelancer</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=Lawyer" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Lawyer</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=Therapist" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Therapist</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./users?role=Vendor" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Vendor</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <?php if ($user['role'] === 'admin'): ?>
+            <li class="nav-item">
+              <a href="#" class="nav-link">
+                <i class="nav-icon fas fa-wallet"></i>
+                <p>
+                Payouts
+                  <i class="fas fa-angle-left right"></i>
+                </p>
+              </a>
+              <ul class="nav nav-treeview">
+                <li class="nav-item">
+                  <a href="./payouts?status=Pending" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Pending</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="./payouts?status=Completed" class="nav-link">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Completed</p>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          <?php endif; ?>
+          <li class="nav-item">
+            <a href="#" class="nav-link">
+              <i class="nav-icon fas fa-envelope-open"></i>
+              <p>
+                Mail
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="./mailbox" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Inbox</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="./mail-compose" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Compose</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a href="./profile" class="nav-link">
+              <i class="fas fa-cog nav-icon"></i>
+              <p>Profile</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" class="nav-link logout">
+              <i class="nav-icon fas fa-arrow-right"></i>
+              <p>Logout</p>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <!-- /.sidebar-menu -->
     </div>
-    <!-- sidebar overly -->
-    <div id="site__sidebar__overly" class="absolute top-0 left-0 z-20 w-screen h-screen xl:hidden backdrop-blur-sm" uk-toggle="target: #site__sidebar ; cls :!-translate-x-0"></div>
-</div>
+    <!-- /.sidebar -->
+  </aside>

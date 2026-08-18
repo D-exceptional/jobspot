@@ -99,14 +99,10 @@ import {
         code: dialingCode,
       };
 
-      const result = await makeRequest(
-        `/user/contact`,
-        "POST",
-        payload,
-      );
+      const result = await makeRequest(`/user/contact`, "POST", payload);
 
       if (
-        result.status === 200 &&
+        result.isSuccessful() &&
         result.message === "Message sent successfully"
       ) {
         displayMessage(result.message, "success");
@@ -114,10 +110,9 @@ import {
       } else {
         displayMessage(result.message, "info");
       }
-    } catch (err) {
-      displayMessage(`Network error occurred: ${err}`, "error");
-    }
-    finally {
+    } catch (response) {
+      displayMessage(response.message, "warning");
+    } finally {
       manageButton("Send Message", false);
     }
   }
