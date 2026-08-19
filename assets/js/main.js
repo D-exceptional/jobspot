@@ -141,6 +141,6 @@ import { displayMessage } from "./ui/index.js";
 
   // testApi();
   // testRedis();
-  //testEvent();
+  // testEvent();
 
 })(jQuery);

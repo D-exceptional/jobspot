@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use App\Core\Container;
 use App\Contracts\JobInterface;
 use App\Notification\PushManager;
 

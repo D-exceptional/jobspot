@@ -1,0 +1,35 @@
+1. Constructor entered
+2. About to load Cloudinary config
+3. Cloudinary config loaded
+4. Cloudinary instance created
+5. initialize() completed
+1. Constructor entered
+2. About to load Cloudinary config
+3. Cloudinary config loaded
+4. Cloudinary instance created
+🔥 INITIALIZE METHOD ACTUALLY ENTERED
+LOG FILE PATH: C:\wamp64\www\projects\showcase\jobspot/storage/logs/media-manager.log
+PEM FILE PATH: C:\wamp64\www\projects\showcase\jobspot/storage/cacert.pem
+🔥 ABOUT TO CALL writeLog()
+🔥 writeLog() RETURNED
+5. initialize() completed
+1. Constructor entered
+2. About to load Cloudinary config
+3. Cloudinary config loaded
+4. Cloudinary instance created
+🔥 INITIALIZE METHOD ACTUALLY ENTERED
+LOG FILE PATH: C:\wamp64\www\projects\showcase\jobspot/storage/logs/media-manager.log
+PEM FILE PATH: C:\wamp64\www\projects\showcase\jobspot/storage/cacert.pem
+🔥 ABOUT TO CALL writeLog()
+🔥 writeLog() RETURNED
+5. initialize() completed
+1. Constructor entered
+2. About to load Cloudinary config
+3. Cloudinary config loaded
+4. Cloudinary instance created
+🔥 INITIALIZE METHOD ACTUALLY ENTERED
+LOG FILE PATH: C:\wamp64\www\projects\showcase\jobspot/storage/logs/media-manager.log
+PEM FILE PATH: C:\wamp64\www\projects\showcase\jobspot/storage/cacert.pem
+🔥 ABOUT TO CALL writeLog()
+🔥 writeLog() RETURNED
+5. initialize() completed

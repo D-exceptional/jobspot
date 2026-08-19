@@ -18,7 +18,7 @@ class QueueWorker extends RedisQueue
     ) {
         parent::__construct(
             $redis->queue()
-        );
+        );  
     }
 
     // =========================================
@@ -26,7 +26,7 @@ class QueueWorker extends RedisQueue
     // =========================================
     public function run(
         string $queue = 'default'
-    ): void {
+    ): void {   
 
         echo "Worker running on: {$queue}\n";
 
@@ -51,6 +51,8 @@ class QueueWorker extends RedisQueue
                         $queue,
                         json_encode($payload)
                     );
+
+                    // sleep(1); // Wait 1 second before checking the queue again
 
                     continue;
                 }

@@ -8,13 +8,17 @@ use Predis\Client;
 
 use App\Core\Result;
 use App\Core\Redis;
+use App\Events\User\UserRegistered;
+use App\Events\User\ProfileUpdated;
+use App\Events\EventDispatcher;
 
 class TestService
 {
     public function __construct(
         protected Result $result,
         protected Client $redisClient,
-        protected Redis $redisManager
+        protected Redis $redisManager,
+        protected EventDispatcher $eventDispatcher,
     ) {
         $this->redisClient = $this->redisManager->cache();
     }
@@ -24,7 +28,7 @@ class TestService
     // =========================================
     public function ping(): Result 
     {
-        return $this->result->success('API connected successfully!');
+        return $this->result->success('API connected successfully');
     }
 
     // =========================================
@@ -65,17 +69,15 @@ class TestService
     {
         try {
 
-            $events = app()->container()->get(
-                \App\Events\EventDispatcher::class
-            );
-
-            $events->dispatch(
-                new \App\Events\UserRegistered(
-                    123,
-                    'Test User',
-                    'test@example.com',
-                    '08000000000',
-                    'Doctor'
+            // Mail Event Check
+            /*
+            $this->eventDispatcher->dispatch(
+                new UserRegistered(
+                    fullName: 'Test User',
+                    email: 'test@example.com',
+                    contact: '08000000000',
+                    membership: 'Doctor',
+                    reference: null,
                 )
             );
 
@@ -84,6 +86,23 @@ class TestService
                 [
                     'message' => 'Event dispatched successfully.',
                     'result' => 'Check your email for the registration notification.'
+                ]
+            );
+            */
+
+            // Cloudinary Event Check
+            $this->eventDispatcher->dispatch(
+                new ProfileUpdated(
+                    oldAvatar: 'https://res.cloudinary.com/da1kbkchq/image/upload/v1752449550/i1suewpc0cptq6umn2sy.jpg',
+                    newAvatar: 'https://res.cloudinary.com/dxlwyzwa0/image/upload/v1787100352/ghlxsjjai5i7q9kb9lwo.png',
+                )
+            );
+
+            return $this->result->success(
+                'Event dispatched successfully',
+                [
+                    'message' => 'Event dispatched successfully.',
+                    'result' => 'Cloudinary job is processing in the background'
                 ]
             );
 
