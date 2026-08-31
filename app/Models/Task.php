@@ -134,14 +134,14 @@ class Task extends Model
 
         return $this->query()
             ->when(
-                $status &&
-                in_array($status, ['active', 'Active']),
+                $status
+                && in_array($status, ['active', 'Active']),
                 fn ($query) =>
                     $query->where('end_date', '>', $today)
             )
             ->when(
-                $status &&
-                in_array($status, ['expired', 'Expired']),
+                $status
+                && in_array($status, ['expired', 'Expired']),
                 fn ($query) =>
                     $query->where('end_date', '<', $today)
             )
@@ -189,15 +189,15 @@ class Task extends Model
 
         return $this->query()
             ->when(
-                $userId &&
-                !is_null($userId),
+                $userId
+                && !is_null($userId),
 
                 fn($query) =>
                     $query->where('user_id', '=', $userId)
             )
             ->when(
-                $status &&
-                !is_null($status),
+                $status
+                && !is_null($status),
 
                 fn($query) =>
                     $query->where('task_status', '=', $status)

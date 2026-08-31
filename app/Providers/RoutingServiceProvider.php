@@ -43,7 +43,7 @@ class RoutingServiceProvider extends ServiceProvider
 
         $this->container()->singleton(
             UrlGenerator::class,
-            fn (Container $container) =>
+            fn ($container) =>
                 new UrlGenerator(
                     $container->get(Router::class)
                 )

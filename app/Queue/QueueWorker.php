@@ -52,7 +52,7 @@ class QueueWorker extends RedisQueue
                         json_encode($payload)
                     );
 
-                    // sleep(1); // Wait 1 second before checking the queue again
+                    sleep(1); // Wait 1 second before checking the queue again
 
                     continue;
                 }

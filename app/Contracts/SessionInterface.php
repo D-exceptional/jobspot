@@ -14,25 +14,15 @@ interface SessionInterface
 
     public function jwtLogin(array $user): array;
 
-    public function validate(
-        int $absoluteMax = 7200,
-        int $idleTimeout = 1800
-    ): bool;
+    public function validate(int $absoluteMax = 7200, int $idleTimeout = 1800): bool;
 
     public function destroy(): void;
 
-    public function store(
-        string $key,
-        mixed $value
-    ): void;
+    public function store(string $key, mixed $value): void;
 
-    public function retrieve(
-        string $key
-    ): mixed;
+    public function retrieve(string $key): mixed;
 
-    public function terminate(
-        string $key
-    ): void;
+    public function terminate(string $key): void;
 
     public function check(): bool;
 
@@ -42,19 +32,13 @@ interface SessionInterface
 
     public function role(): ?string;
 
-    public function authorize(
-        string $role
-    ): bool;
+    public function authorize(string $role): bool;
 
     public function token(): ?string;
 
     public function tokenSet(): bool;
 
-    public function validateCsrf(
-        ?string $token
-    ): bool;
+    public function validateCsrf(?string $token): bool;
 
-    public function redirect(
-        string $url
-    ): void;
+    public function redirect(string $url): void;
 }

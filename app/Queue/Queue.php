@@ -6,7 +6,6 @@ namespace App\Queue;
 
 use App\Redis\RedisManager;
 use App\Redis\RedisQueue;
-use App\Contracts\JobInterface;
 use App\Models\Jobs;
 
 class Queue extends RedisQueue
@@ -18,8 +17,6 @@ class Queue extends RedisQueue
         parent::__construct(
             $redis->queue()
         );
-
-        $this->jobModel = $jobModel;
     }
 
     // =========================================

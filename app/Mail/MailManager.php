@@ -77,7 +77,7 @@ class MailManager
         string $message
     ): string {
 
-        $templatePath = config('app.base_path', '')
+        $templatePath = dirname(__DIR__, 2)
             . "/app/Mail/Templates/mail.php";
 
         if (!file_exists($templatePath)) {
@@ -189,9 +189,9 @@ class MailManager
 
             // Attachments
             if (
-                $hasAttachment &&
-                isset($payload['filePath']) &&
-                file_exists($payload['filePath'])
+                $hasAttachment
+                && isset($payload['filePath']) 
+                && file_exists($payload['filePath'])
             ) {
 
                 $mail->addAttachment(

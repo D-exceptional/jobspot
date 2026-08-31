@@ -411,6 +411,19 @@ class Router
     }
 
     // =========================================
+    // REST PATCH METHOD
+    // =========================================
+    public function patch(
+        string $path, 
+        array $handler, 
+        array $middlewares = [],
+        ?string $name = null
+    ): void {
+
+        $this->add('PATCH', $path, $handler[0], $handler[1], $middlewares, $name);
+    }
+
+    // =========================================
     // REST DELETE METHOD
     // =========================================
     public function delete(
@@ -555,7 +568,7 @@ class Router
             }
         }
 
-        $this->logError("Route not found: $uri");
+        $this->writeLog("Route not found: $uri");
 
         throw new RouteNotFoundException("Route not found: $uri");
     }
@@ -563,14 +576,43 @@ class Router
     // =========================================
     // LOG ERROR MESSAGES
     // =========================================
-    private function logError(
-        string $message
+    private function writeLog(
+        mixed $data
     ): void {
         
+        /*
         $logFile   = dirname(__DIR__, 2) . '/storage/logs/router-error.log';
         $timestamp = date('Y-m-d H:i:s');
         $entry     = "[{$timestamp}] {$message}\n";
         
         error_log($entry, 3, $logFile);
+        */
+
+        $timestamp = date('Y-m-d H:i:s');
+
+        $message = is_array($data)
+            ? json_encode($data, JSON_PRETTY_PRINT)
+            : (string) $data;
+
+        $logFile = dirname(__DIR__, 2)
+            . '/storage/logs/router-error.log';
+
+        $directory = dirname($logFile);
+
+        if (!is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
+
+        $result = file_put_contents(
+            $logFile,
+            "[{$timestamp}] {$message}" . PHP_EOL,
+            FILE_APPEND | LOCK_EX
+        );
+
+        if ($result === false) {
+            throw new \RuntimeException(
+                "Unable to write router log: {$logFile}"
+            );
+        }
     }
 }

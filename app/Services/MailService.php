@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;  
-use PHPMailer\PHPMailer\SMTP;
-
 use App\Core\Result;
 use App\Support\TextManager;
 use App\Events\Mail\MailSent;

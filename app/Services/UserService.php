@@ -533,20 +533,6 @@ class UserService
     }
 
     // =========================================
-    // LOG ERROR MESSAGES
-    // =========================================
-    private function logError(
-        string $message
-    ): void {
-        
-        $logFile   = dirname(__DIR__, 2) . '/storage/logs/php-error.log';
-        $timestamp = date('Y-m-d H:i:s');
-        $entry     = "[{$timestamp}] {$message}\n";
-        
-        error_log($entry, 3, $logFile);
-    }
-
-    // =========================================
     // GET DASHBOARD PATH
     // =========================================
     private function getPath(

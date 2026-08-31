@@ -13,7 +13,6 @@ use App\Support\CurrencyManager;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Wallet;
-use Exception;
 
 class TaskService
 {
@@ -262,19 +261,5 @@ class TaskService
         }
         
         return $this->result->success('Description fetched successfully', ['description' => $description]);
-    }
-
-    // =========================================
-    // LOG ERROR MESSAGES
-    // =========================================
-    private function logError(
-        string $message
-    ): void {
-        
-        $logFile   = dirname(__DIR__, 2) . '/storage/logs/php-error.log';
-        $timestamp = date('Y-m-d H:i:s');
-        $entry     = "[{$timestamp}] {$message}\n";
-        
-        error_log($entry, 3, $logFile);
     }
 }

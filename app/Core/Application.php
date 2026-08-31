@@ -91,9 +91,7 @@ class Application
     {
         $this->config = new Config();
 
-        $this->config->load(
-            ROOT_PATH . '/config'
-        );
+        $this->config->load(ROOT_PATH . '/config');
 
         $this->container->instance(
             Config::class,
@@ -166,5 +164,4 @@ class Application
 
         $this->bootProviders();
     }
-
 }

@@ -187,8 +187,8 @@ class Blog extends Model
 
         return $this->query()
             ->when(
-                $status &&
-                in_array($status, ['Pending', 'Active', 'Deactivated']),
+                $status
+                && in_array($status, ['Pending', 'Active', 'Deactivated']),
 
                 fn($query) =>
                     $query->where('blog_status', '=', $status)
@@ -224,15 +224,15 @@ class Blog extends Model
 
         return $this->query()
             ->when(
-                $userId &&
-                !is_null($userId),
+                $userId
+                && !is_null($userId),
 
                 fn($query) =>
                     $query->where('user_id', '=', $userId)
             )
             ->when(
-                $status && 
-                !is_null($status),
+                $status
+                && !is_null($status),
 
                 fn($query) =>
                     $query->where('blog_status', '=', $status)

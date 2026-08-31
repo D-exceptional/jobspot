@@ -199,8 +199,8 @@ class User extends Model
 
         $users = $this->query()
             ->when(
-                $role &&
-                in_array($role, [
+                $role
+                && in_array($role, [
                     'Admin', 
                     'User', 
                     'Leader', 

@@ -13,8 +13,6 @@ use App\Events\EventDispatcher;
 use App\Models\Blog;
 use App\Models\User;
 
-use Exception;
-
 class BlogService
 {
     private string $baseUrl;
@@ -220,19 +218,5 @@ class BlogService
         }
         
         return $this->result->success('Blogs fetched successfully', ['blogs' => $blogs]);
-    }
-
-    // =========================================
-    // LOG ERROR MESSAGES
-    // =========================================
-    private function logError(
-        string $message
-    ): void {
-        
-        $logFile   = dirname(__DIR__, 2) . '/storage/logs/php-error.log';
-        $timestamp = date('Y-m-d H:i:s');
-        $entry     = "[{$timestamp}] {$message}\n";
-        
-        error_log($entry, 3, $logFile);
     }
 }

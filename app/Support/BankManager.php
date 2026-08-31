@@ -15,6 +15,7 @@ class BankManager
 
         $message = null;
         $data    =  [];
+        $secret  = env('PAYSTACK_SECRET_KEY');
         
         $curl = curl_init();
         curl_setopt_array($curl, array(
@@ -26,7 +27,7 @@ class BankManager
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => "GET",
             CURLOPT_HTTPHEADER => array(
-                "Authorization: Bearer {$_ENV['PAYSTACK_SECRET_KEY']}",
+                "Authorization: Bearer {$secret}",
                 "Cache-Control: no-cache",
             ),
         ));

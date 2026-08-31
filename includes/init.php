@@ -37,11 +37,6 @@ define('DEFAULT_FOOTER_BLOGS', 6);
 // List Footer Blogs
 $footerBlogs = $blogModel->findByStatus($status, $page, DEFAULT_FOOTER_BLOGS);
 
-// ---------------------------------------------------------
-// Automatically Detect Environment (Development/Production)
-// ---------------------------------------------------------
-$isDevelopment = in_array($_SERVER['HTTP_HOST'], ['localhost', '127.0.0.1']);
-
 // -------------------------------------------------
 // Set Timezone
 // -------------------------------------------------

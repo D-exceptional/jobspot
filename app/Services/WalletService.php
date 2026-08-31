@@ -461,12 +461,12 @@ class WalletService
         string $type
     ): void {
 
-        $wisdomCommission   = $type === 'Admin' ? $amount * 0.90 : $amount * 0.90;
-        $thompsonCommission = $type === 'Admin' ? $amount * 0.10 : $amount * 0.10;
+        $admin1Commission = $type === 'Admin' ? $amount * 0.90 : $amount * 0.90;
+        $admin2Commission = $type === 'Admin' ? $amount * 0.10 : $amount * 0.10;
 
         $adminCommissions = [
-            1 => $wisdomSavings,    
-            3 => $thompsonCommission 
+            1 => $admin1Commission,    
+            3 => $admin2Commission 
         ];
 
         foreach ($adminCommissions as $adminId => $commission) {
@@ -495,7 +495,6 @@ class WalletService
         $userRole       = strtolower($userDetails['user_role']);
         $facilitatorId  = $record['facilitator_id'];
 
-        // Store registration enabler
         $regType = 'Admin';
 
         // Store affiliate details if any
@@ -514,7 +513,6 @@ class WalletService
             $this->processCommissions($facilitatorId);
             $this->walletModel->updatePaymentStatus('Completed', $reference);
 
-
             if (!in_array($facilitatorId, [1, 2, 3])) {
 
                 $regType = 'Affiliate';
@@ -529,7 +527,6 @@ class WalletService
                 $affiliateData['name']  = $affiliateName;
                 $affiliateData['email'] = $affiliateEmail;
                 $affiliateData['role']  = $affiliateRole;
-
             }
 
             $this->eventDispatcher->dispatch(
@@ -611,7 +608,6 @@ class WalletService
         $userRole      = strtolower($userType);
         $facilitatorId = $record['facilitator_id'];
 
-        // Store registration enabler
         $regType = 'Admin';
 
         // Store affiliate details if any
@@ -622,11 +618,9 @@ class WalletService
             'role' => null,
         ];
 
-
         $this->userModel->activateAccount($userId);
         $this->processCommissions($facilitatorId);
         $this->walletModel->updatePaymentStatus('Completed', $reference);
-
 
         if (!in_array($facilitatorId, [1, 2, 3])) {
 
@@ -642,7 +636,6 @@ class WalletService
             $affiliateData['name']  = $affiliateName;
             $affiliateData['email'] = $affiliateEmail;
             $affiliateData['role']  = $affiliateRole;
-
         }
 
         $this->eventDispatcher->dispatch(
@@ -692,19 +685,5 @@ class WalletService
         ];
 
         return $maps[$description];
-    }
-
-    // =========================================
-    // LOG ERROR MESSAGES
-    // =========================================
-    private function logError(
-        string $message
-    ): void {
-        
-        $logFile   = dirname(__DIR__, 2) . '/storage/logs/php-error.log';
-        $timestamp = date('Y-m-d H:i:s');
-        $entry     = "[{$timestamp}] {$message}\n";
-        
-        error_log($entry, 3, $logFile);
     }
 }
